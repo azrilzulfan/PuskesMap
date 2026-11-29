@@ -17,7 +17,7 @@
 >
     <x-slot:headerActions>
         <a href="{{ route('admin.puskesmas.create') }}"
-           class="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-primary to-primary-dark px-5 text-xs font-extrabold text-white shadow-[0_8px_20px_rgba(0,121,121,0.20)] transition hover:opacity-95">
+           class="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-gradient-to-r from-primary to-primary-dark px-5 text-xs font-extrabold text-white shadow-[0_8px_20px_rgba(0,121,121,0.20)] transition hover:opacity-95">
             <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/>
             </svg>
@@ -25,7 +25,7 @@
         </a>
     </x-slot:headerActions>
 
-    {{-- Row 1: 4 Compact Bento Metric Cards (Kartu ke-4 Teal Gradient Highlight persis referensi) --}}
+    {{-- Baris 1: 4 Kartu Metrik Ringkas --}}
     <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <article class="flex items-center justify-between gap-3 rounded-[22px] bg-white p-5 shadow-[0_8px_24px_rgba(0,121,121,0.05)]">
             <div>
@@ -87,11 +87,11 @@
              class="flex items-center justify-between gap-3 rounded-[20px] border-l-4 border-primary bg-white px-5 py-3.5 text-xs font-extrabold text-primary-dark shadow-[0_6px_20px_rgba(0,121,121,0.06)]">
             <span>{{ session('status') }}</span>
             <button type="button" @click="show = false" aria-label="Tutup notifikasi"
-                    class="flex size-6 items-center justify-center rounded-full text-muted hover:bg-surface-mint hover:text-ink cursor-pointer">&times;</button>
+                    class="flex size-11 -mr-2 items-center justify-center rounded-full text-muted hover:bg-surface-mint hover:text-ink cursor-pointer">&times;</button>
         </div>
     @endif
 
-    {{-- Row 2: Compact Filter Bar Card --}}
+    {{-- Baris 2: Filter Pencarian --}}
     <form method="GET" action="{{ route('admin.puskesmas.index') }}"
           class="grid grid-cols-1 gap-4 rounded-[24px] bg-white p-5 shadow-[0_8px_24px_rgba(0,121,121,0.05)] sm:grid-cols-12 sm:items-end">
         <div class="sm:col-span-5">
@@ -125,7 +125,7 @@
         </div>
     </form>
 
-    {{-- Row 3: Tabel Daftar Fasilitas --}}
+    {{-- Baris 3: Tabel Daftar Fasilitas --}}
     <section class="overflow-hidden rounded-[24px] bg-white shadow-[0_8px_24px_rgba(0,121,121,0.05)]">
         <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-primary/10 px-6 py-4">
             <h2 class="text-base font-extrabold text-ink">Daftar Fasilitas Puskesmas Induk</h2>
@@ -174,23 +174,30 @@
                             <td class="px-6 py-3.5 text-right whitespace-nowrap">
                                 <div class="flex flex-wrap items-center justify-end gap-1.5">
                                     <a href="{{ route('admin.puskesmas.edit', $item) }}"
-                                       class="inline-flex min-h-9 items-center rounded-xl bg-surface-mint/70 px-3 py-1 text-[11px] font-bold text-primary-dark transition hover:bg-surface-mint">
+                                       class="inline-flex min-h-11 items-center rounded-xl bg-surface-mint px-3.5 py-1.5 text-xs font-bold text-primary-dark transition hover:bg-card-mint">
                                         Profil
                                     </a>
                                     <a href="{{ route('admin.operasional.edit', $item) }}"
-                                       class="inline-flex min-h-9 items-center rounded-xl bg-surface-mint/70 px-3 py-1 text-[11px] font-bold text-primary-dark transition hover:bg-surface-mint">
+                                       class="inline-flex min-h-11 items-center rounded-xl bg-surface-mint px-3.5 py-1.5 text-xs font-bold text-primary-dark transition hover:bg-card-mint">
                                         Operasional &amp; Nakes
                                     </a>
                                     <a href="{{ route('admin.kunjungan.index', $item) }}"
-                                       class="inline-flex min-h-9 items-center rounded-xl bg-surface-mint/70 px-3 py-1 text-[11px] font-bold text-primary-dark transition hover:bg-surface-mint">
+                                       class="inline-flex min-h-11 items-center rounded-xl bg-surface-mint px-3.5 py-1.5 text-xs font-bold text-primary-dark transition hover:bg-card-mint">
                                         Kunjungan
                                     </a>
                                     <form method="POST" action="{{ route('admin.puskesmas.destroy', $item) }}"
-                                          onsubmit="return confirm('Hapus Puskesmas ini beserta data terkaitnya?');">
+                                          x-data
+                                          @submit.prevent="$dispatch('puskesmap-confirm', {
+                                              title: 'Hapus Puskesmas',
+                                              message: {{ \Illuminate\Support\Js::from('Hapus '.$item->nama_puskesmas.' beserta data operasional, tenaga medis, dan riwayat kunjungannya?') }},
+                                              confirmLabel: 'Ya, Hapus',
+                                              variant: 'danger',
+                                              form: $el
+                                          })">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit"
-                                                class="inline-flex min-h-9 items-center rounded-xl border border-[#B42318]/25 px-3 py-1 text-[11px] font-bold text-[#B42318] transition hover:bg-[#FDECEC] cursor-pointer">
+                                                class="inline-flex min-h-11 items-center rounded-xl border border-[#B42318]/30 px-3.5 py-1.5 text-xs font-bold text-[#B42318] transition hover:bg-[#FDECEC] cursor-pointer">
                                             Hapus
                                         </button>
                                     </form>
@@ -203,7 +210,7 @@
                                 <p>Tidak ada data Puskesmas ditemukan.</p>
                                 @if ($search !== '' || $selectedKecamatanId !== null)
                                     <a href="{{ route('admin.puskesmas.index') }}"
-                                       class="mt-3 inline-flex min-h-9 items-center rounded-xl bg-surface-mint px-4 py-1.5 text-xs font-bold text-primary-dark hover:bg-card-mint">
+                                       class="mt-3 inline-flex min-h-11 items-center rounded-xl bg-surface-mint px-4 py-1.5 text-xs font-bold text-primary-dark hover:bg-card-mint">
                                         Tampilkan Semua Puskesmas
                                     </a>
                                 @endif

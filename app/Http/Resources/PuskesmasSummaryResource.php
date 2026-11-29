@@ -54,7 +54,6 @@ class PuskesmasSummaryResource extends JsonResource
                 'jam_label' => $operasional->formattedHoursLabel(),
                 'is_open_now' => $operasional->isOpenAt(),
                 'kontak_darurat' => $operasional->kontak_darurat,
-                'rawat_inap' => (bool) $operasional->rawat_inap,
             ] : null,
             'tenaga_medis' => $tenagaMedis ? [
                 'profesi' => $tenagaMedis->professionCounts(),

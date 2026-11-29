@@ -35,7 +35,7 @@
         }"
         class="space-y-5">
 
-        {{-- Row 1: Bento Form Tambah Akun + Highlight Card --}}
+        {{-- Baris 1: Form Tambah Akun & Ringkasan Akun --}}
         <section class="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <form method="POST" action="{{ route('admin.users.store') }}"
                   class="lg:col-span-8 rounded-[24px] bg-white p-6 shadow-[0_8px_24px_rgba(0,121,121,0.05)]">
@@ -47,31 +47,61 @@
                     <div>
                         <label for="name" class="block text-xs font-bold text-ink">Nama Lengkap</label>
                         <input id="name" name="name" type="text" required value="{{ $isCreateOld ? old('name') : '' }}"
-                               class="mt-1.5 min-h-11 w-full rounded-xl border border-[#7B8A97] bg-input px-3.5 py-2 text-sm text-ink focus:bg-white focus:border-primary">
+                               @if ($isCreateOld && $errors->has('name')) aria-invalid="true" aria-describedby="error-create-name" @endif
+                               class="mt-1.5 min-h-11 w-full rounded-xl border {{ $isCreateOld && $errors->has('name') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input px-3.5 py-2 text-sm text-ink focus:bg-white focus:border-primary">
+                        @if ($isCreateOld)
+                            @error('name')
+                                <p id="error-create-name" class="mt-1.5 text-xs font-semibold text-[#B42318]">{{ $message }}</p>
+                            @enderror
+                        @endif
                     </div>
                     <div>
                         <label for="email" class="block text-xs font-bold text-ink">Email</label>
-                        <input id="email" name="email" type="email" required value="{{ $isCreateOld ? old('email') : '' }}"
-                               class="mt-1.5 min-h-11 w-full rounded-xl border border-[#7B8A97] bg-input px-3.5 py-2 text-sm text-ink focus:bg-white focus:border-primary">
+                        <input id="email" name="email" type="email" required autocomplete="username" value="{{ $isCreateOld ? old('email') : '' }}"
+                               @if ($isCreateOld && $errors->has('email')) aria-invalid="true" aria-describedby="error-create-email" @endif
+                               class="mt-1.5 min-h-11 w-full rounded-xl border {{ $isCreateOld && $errors->has('email') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input px-3.5 py-2 text-sm text-ink focus:bg-white focus:border-primary">
+                        @if ($isCreateOld)
+                            @error('email')
+                                <p id="error-create-email" class="mt-1.5 text-xs font-semibold text-[#B42318]">{{ $message }}</p>
+                            @enderror
+                        @endif
                     </div>
                     <div>
                         <label for="role" class="block text-xs font-bold text-ink">Peran</label>
                         <select id="role" name="role" required
-                                class="mt-1.5 min-h-11 w-full rounded-xl border border-[#7B8A97] bg-input px-3.5 py-2 text-sm text-ink focus:bg-white focus:border-primary">
+                                @if ($isCreateOld && $errors->has('role')) aria-invalid="true" aria-describedby="error-create-role" @endif
+                                class="mt-1.5 min-h-11 w-full rounded-xl border {{ $isCreateOld && $errors->has('role') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input px-3.5 py-2 text-sm text-ink focus:bg-white focus:border-primary">
                             @foreach ($roles as $role)
                                 <option value="{{ $role->value }}" @selected($isCreateOld && old('role') === $role->value)>{{ $role->label() }}</option>
                             @endforeach
                         </select>
+                        @if ($isCreateOld)
+                            @error('role')
+                                <p id="error-create-role" class="mt-1.5 text-xs font-semibold text-[#B42318]">{{ $message }}</p>
+                            @enderror
+                        @endif
                     </div>
                     <div>
                         <label for="password" class="block text-xs font-bold text-ink">Kata Sandi</label>
-                        <input id="password" name="password" type="password" required
-                               class="mt-1.5 min-h-11 w-full rounded-xl border border-[#7B8A97] bg-input px-3.5 py-2 text-sm text-ink focus:bg-white focus:border-primary">
+                        <input id="password" name="password" type="password" required autocomplete="new-password"
+                               @if ($isCreateOld && $errors->has('password')) aria-invalid="true" aria-describedby="error-create-password" @endif
+                               class="mt-1.5 min-h-11 w-full rounded-xl border {{ $isCreateOld && $errors->has('password') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input px-3.5 py-2 text-sm text-ink focus:bg-white focus:border-primary">
+                        @if ($isCreateOld)
+                            @error('password')
+                                <p id="error-create-password" class="mt-1.5 text-xs font-semibold text-[#B42318]">{{ $message }}</p>
+                            @enderror
+                        @endif
                     </div>
                     <div>
                         <label for="password_confirmation" class="block text-xs font-bold text-ink">Konfirmasi Sandi</label>
-                        <input id="password_confirmation" name="password_confirmation" type="password" required
-                               class="mt-1.5 min-h-11 w-full rounded-xl border border-[#7B8A97] bg-input px-3.5 py-2 text-sm text-ink focus:bg-white focus:border-primary">
+                        <input id="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password"
+                               @if ($isCreateOld && $errors->has('password_confirmation')) aria-invalid="true" aria-describedby="error-create-password_confirmation" @endif
+                               class="mt-1.5 min-h-11 w-full rounded-xl border {{ $isCreateOld && $errors->has('password_confirmation') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input px-3.5 py-2 text-sm text-ink focus:bg-white focus:border-primary">
+                        @if ($isCreateOld)
+                            @error('password_confirmation')
+                                <p id="error-create-password_confirmation" class="mt-1.5 text-xs font-semibold text-[#B42318]">{{ $message }}</p>
+                            @enderror
+                        @endif
                     </div>
                     <div class="flex items-end">
                         <button type="submit"
@@ -105,7 +135,7 @@
                  class="flex items-center justify-between gap-3 rounded-[20px] border-l-4 border-primary bg-white px-5 py-3.5 text-xs font-extrabold text-primary-dark shadow-[0_6px_20px_rgba(0,121,121,0.06)]">
                 <span>{{ session('status') }}</span>
                 <button type="button" @click="show = false" aria-label="Tutup notifikasi"
-                        class="flex size-6 items-center justify-center rounded-full text-muted hover:bg-surface-mint hover:text-ink cursor-pointer">&times;</button>
+                        class="flex size-11 -mr-2 items-center justify-center rounded-full text-muted hover:bg-surface-mint hover:text-ink cursor-pointer">&times;</button>
             </div>
         @endif
 
@@ -119,7 +149,7 @@
             </div>
         @endif
 
-        {{-- Row 2: Tabel Pengguna --}}
+        {{-- Baris 2: Tabel Pengguna --}}
         <section class="overflow-hidden rounded-[24px] bg-white shadow-[0_8px_24px_rgba(0,121,121,0.05)]">
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-primary/10 text-left text-xs">
@@ -155,17 +185,24 @@
                                                     'update_url' => route('admin.users.update', $user),
                                                     'is_self' => auth()->user()?->is($user) ?? false,
                                                 ]) }})"
-                                                class="inline-flex min-h-9 items-center rounded-xl bg-surface-mint/70 px-3 py-1 text-[11px] font-bold text-primary-dark transition hover:bg-surface-mint cursor-pointer">
+                                                class="inline-flex min-h-11 items-center rounded-xl bg-surface-mint px-3.5 py-1.5 text-xs font-bold text-primary-dark transition hover:bg-card-mint cursor-pointer">
                                             Edit
                                         </button>
 
                                         @if ($user->is_active && ! auth()->user()?->is($user))
                                             <form method="POST" action="{{ route('admin.users.deactivate', $user) }}" class="inline"
-                                                  onsubmit="return confirm('Nonaktifkan akun ini? Akun nonaktif tidak dapat masuk ke dashboard.');">
+                                                  x-data
+                                                  @submit.prevent="$dispatch('puskesmap-confirm', {
+                                                      title: 'Nonaktifkan Akun Pengguna',
+                                                      message: {{ \Illuminate\Support\Js::from('Nonaktifkan akun '.$user->name.'? Akun nonaktif tidak dapat masuk ke dashboard.') }},
+                                                      confirmLabel: 'Ya, Nonaktifkan',
+                                                      variant: 'danger',
+                                                      form: $el
+                                                  })">
                                                 @csrf
                                                 @method('PATCH')
                                                 <button type="submit"
-                                                        class="inline-flex min-h-9 items-center rounded-xl border border-[#B42318]/25 px-3 py-1 text-[11px] font-bold text-[#B42318] transition hover:bg-[#FDECEC] cursor-pointer">
+                                                        class="inline-flex min-h-11 items-center rounded-xl border border-[#B42318]/30 px-3.5 py-1.5 text-xs font-bold text-[#B42318] transition hover:bg-[#FDECEC] cursor-pointer">
                                                     Nonaktifkan
                                                 </button>
                                             </form>
@@ -191,15 +228,13 @@
              role="dialog"
              aria-modal="true"
              aria-labelledby="edit-user-title"
-             class="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-[2px]">
+             class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]">
             <div @click.outside="closeEdit()"
-                 class="w-full max-w-lg rounded-[24px] bg-white p-6 shadow-float">
+                 class="w-full max-w-lg rounded-[24px] bg-white p-6 shadow-2xl">
                 <div class="flex items-center justify-between border-b border-primary/10 pb-3.5">
                     <h2 id="edit-user-title" class="text-lg font-extrabold text-ink">Perbarui Akun Pengguna</h2>
                     <button type="button" @click="closeEdit()" aria-label="Tutup modal"
-                            class="flex size-9 items-center justify-center rounded-full bg-surface-mint text-primary-dark hover:bg-card-mint cursor-pointer">
-                        &times;
-                    </button>
+                            class="flex size-11 items-center justify-center rounded-full bg-surface-mint text-primary-dark hover:bg-card-mint cursor-pointer">&times;</button>
                 </div>
 
                 <form method="POST" :action="editingUser.update_url" class="mt-5 space-y-4">
@@ -210,8 +245,8 @@
                     <input type="hidden" name="_edit_update_url" :value="editingUser.update_url">
 
                     @if ($errors->any() && $isEditOld)
-                        <div role="alert" class="rounded-xl border border-[#B42318]/30 bg-[#FDECEC] px-3.5 py-2.5 text-xs text-[#B42318]">
-                            <ul class="list-disc space-y-0.5 pl-4 font-semibold">
+                        <div role="alert" class="rounded-xl border-l-4 border-[#B42318] bg-surface-mint/40 px-4 py-2.5 text-xs font-semibold text-[#B42318]">
+                            <ul class="list-disc space-y-0.5 pl-4">
                                 @foreach ($errors->all() as $error)
                                     <li>{{ $error }}</li>
                                 @endforeach
@@ -222,50 +257,86 @@
                     <div>
                         <label for="edit_name" class="block text-xs font-bold text-ink">Nama Lengkap</label>
                         <input id="edit_name" name="name" type="text" required x-model="editingUser.name"
-                               class="mt-1.5 min-h-11 w-full rounded-xl border border-[#7B8A97] bg-input px-3.5 py-2.5 text-sm text-ink focus:bg-white focus:border-primary">
+                               @if ($isEditOld && $errors->has('name')) aria-invalid="true" aria-describedby="error-edit-name" @endif
+                               class="mt-1.5 min-h-11 w-full rounded-xl border {{ $isEditOld && $errors->has('name') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input px-3.5 py-2.5 text-sm text-ink focus:bg-white focus:border-primary">
+                        @if ($isEditOld)
+                            @error('name')
+                                <p id="error-edit-name" class="mt-1.5 text-xs font-semibold text-[#B42318]">{{ $message }}</p>
+                            @enderror
+                        @endif
                     </div>
 
                     <div>
                         <label for="edit_email" class="block text-xs font-bold text-ink">Email</label>
-                        <input id="edit_email" name="email" type="email" required x-model="editingUser.email"
-                               class="mt-1.5 min-h-11 w-full rounded-xl border border-[#7B8A97] bg-input px-3.5 py-2.5 text-sm text-ink focus:bg-white focus:border-primary">
+                        <input id="edit_email" name="email" type="email" required autocomplete="username" x-model="editingUser.email"
+                               @if ($isEditOld && $errors->has('email')) aria-invalid="true" aria-describedby="error-edit-email" @endif
+                               class="mt-1.5 min-h-11 w-full rounded-xl border {{ $isEditOld && $errors->has('email') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input px-3.5 py-2.5 text-sm text-ink focus:bg-white focus:border-primary">
+                        @if ($isEditOld)
+                            @error('email')
+                                <p id="error-edit-email" class="mt-1.5 text-xs font-semibold text-[#B42318]">{{ $message }}</p>
+                            @enderror
+                        @endif
                     </div>
 
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
                             <label for="edit_role" class="block text-xs font-bold text-ink">Peran</label>
                             <select id="edit_role" name="role" required x-model="editingUser.role"
-                                    class="mt-1.5 min-h-11 w-full rounded-xl border border-[#7B8A97] bg-input px-3.5 py-2.5 text-sm text-ink focus:bg-white focus:border-primary">
+                                    @if ($isEditOld && $errors->has('role')) aria-invalid="true" aria-describedby="error-edit-role" @endif
+                                    class="mt-1.5 min-h-11 w-full rounded-xl border {{ $isEditOld && $errors->has('role') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input px-3.5 py-2.5 text-sm text-ink focus:bg-white focus:border-primary">
                                 @foreach ($roles as $role)
                                     <option value="{{ $role->value }}">{{ $role->label() }}</option>
                                 @endforeach
                             </select>
+                            @if ($isEditOld)
+                                @error('role')
+                                    <p id="error-edit-role" class="mt-1.5 text-xs font-semibold text-[#B42318]">{{ $message }}</p>
+                                @enderror
+                            @endif
                         </div>
 
                         <div>
                             <label for="edit_is_active" class="block text-xs font-bold text-ink">Status Akun</label>
                             <select id="edit_is_active" name="is_active" x-model="editingUser.is_active"
                                     :disabled="editingUser.is_self"
-                                    class="mt-1.5 min-h-11 w-full rounded-xl border border-[#7B8A97] bg-input px-3.5 py-2.5 text-sm text-ink focus:bg-white focus:border-primary disabled:opacity-60">
+                                    @if ($isEditOld && $errors->has('is_active')) aria-invalid="true" aria-describedby="error-edit-is_active" @endif
+                                    class="mt-1.5 min-h-11 w-full rounded-xl border {{ $isEditOld && $errors->has('is_active') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input px-3.5 py-2.5 text-sm text-ink focus:bg-white focus:border-primary disabled:bg-gray-200 disabled:text-gray-500 disabled:cursor-not-allowed">
                                 <option value="1">Aktif</option>
                                 <option value="0">Nonaktif</option>
                             </select>
                             <template x-if="editingUser.is_self">
                                 <input type="hidden" name="is_active" value="1">
                             </template>
+                            @if ($isEditOld)
+                                @error('is_active')
+                                    <p id="error-edit-is_active" class="mt-1.5 text-xs font-semibold text-[#B42318]">{{ $message }}</p>
+                                @enderror
+                            @endif
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
                             <label for="edit_password" class="block text-xs font-bold text-ink">Kata Sandi Baru (Opsional)</label>
-                            <input id="edit_password" name="password" type="password" placeholder="Kosongkan jika tetap"
-                                   class="mt-1.5 min-h-11 w-full rounded-xl border border-[#7B8A97] bg-input px-3.5 py-2.5 text-sm text-ink focus:bg-white focus:border-primary">
+                            <input id="edit_password" name="password" type="password" autocomplete="new-password" placeholder="Kosongkan jika tetap"
+                                   @if ($isEditOld && $errors->has('password')) aria-invalid="true" aria-describedby="error-edit-password" @endif
+                                   class="mt-1.5 min-h-11 w-full rounded-xl border {{ $isEditOld && $errors->has('password') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input px-3.5 py-2.5 text-sm text-ink focus:bg-white focus:border-primary">
+                            @if ($isEditOld)
+                                @error('password')
+                                    <p id="error-edit-password" class="mt-1.5 text-xs font-semibold text-[#B42318]">{{ $message }}</p>
+                                @enderror
+                            @endif
                         </div>
                         <div>
                             <label for="edit_password_confirmation" class="block text-xs font-bold text-ink">Konfirmasi Sandi</label>
-                            <input id="edit_password_confirmation" name="password_confirmation" type="password" placeholder="Ulangi sandi baru"
-                                   class="mt-1.5 min-h-11 w-full rounded-xl border border-[#7B8A97] bg-input px-3.5 py-2.5 text-sm text-ink focus:bg-white focus:border-primary">
+                            <input id="edit_password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" placeholder="Ulangi sandi baru"
+                                   @if ($isEditOld && $errors->has('password_confirmation')) aria-invalid="true" aria-describedby="error-edit-password_confirmation" @endif
+                                   class="mt-1.5 min-h-11 w-full rounded-xl border {{ $isEditOld && $errors->has('password_confirmation') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input px-3.5 py-2.5 text-sm text-ink focus:bg-white focus:border-primary">
+                            @if ($isEditOld)
+                                @error('password_confirmation')
+                                    <p id="error-edit-password_confirmation" class="mt-1.5 text-xs font-semibold text-[#B42318]">{{ $message }}</p>
+                                @enderror
+                            @endif
                         </div>
                     </div>
 

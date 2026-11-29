@@ -19,6 +19,7 @@ class CoverageAnalysisRequest extends FormRequest
     {
         return [
             'buffer_km' => ['nullable', 'numeric', Rule::in(['1.5', '3', '3.0'])],
+            'kecamatan_id' => ['nullable', 'integer', 'exists:kecamatan,id'],
         ];
     }
 }

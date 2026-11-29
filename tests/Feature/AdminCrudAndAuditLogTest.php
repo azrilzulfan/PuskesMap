@@ -45,7 +45,6 @@ test('admin can create update and delete puskesmas with bogor polygon check and 
         'jumlah_posyandu' => 30,
         'jumlah_sekolah' => 25,
         'status_igd_24jam' => '1',
-        'rawat_inap' => '1',
     ]);
 
     $storeResponse->assertRedirect(route('admin.puskesmas.index'));
@@ -117,11 +116,11 @@ test('admin updates operational, nakes completeness, and patient visits with aut
             'jam_buka' => '00:00:00',
             'jam_tutup' => '23:59:59',
             'kontak_darurat' => '0251-8123456',
-            'rawat_inap' => '1',
         ])
         ->assertRedirect(route('admin.operasional.edit', $facility));
 
     expect($facility->operasional()->firstOrFail()->status_igd_24jam)->toBeTrue();
+    expect($facility->operasional()->firstOrFail()->rawat_inap)->toBeFalse();
 
     $this->actingAs($admin)
         ->put(route('admin.tenaga-medis.update', $facility), [
@@ -243,6 +242,16 @@ test('admin can manage users, cannot deactivate self, and can inspect filtered a
     expect($otherUser->fresh()->is_active)->toBeFalse();
 
     $this->actingAs($admin)
+        ->patch(route('admin.users.deactivate', $otherUser))
+        ->assertRedirect(route('admin.users.index'));
+
+    expect(AuditLog::query()
+        ->where('tabel_target', 'users')
+        ->where('target_id', $otherUser->id)
+        ->where('aksi', AuditAction::Deactivate->value)
+        ->count())->toBe(1);
+
+    $this->actingAs($admin)
         ->get(route('admin.audit-log.index', ['aksi' => AuditAction::Deactivate->value]))
         ->assertOk()
         ->assertSee('Staff Analitik');
@@ -290,11 +299,18 @@ test('admin users edit validation failure reopens edit modal without leaking int
     $this->actingAs($admin)
         ->get(route('admin.puskesmas.create'))
         ->assertOk()
-        ->assertSee('<option value="Non Rawat Inap" selected>', false);
+        ->assertSee('<option value="Non Rawat Inap" selected>', false)
+        ->assertDontSee('value="Rawat Inap"', false);
+
+    $this->actingAs($admin)
+        ->get(route('admin.puskesmas.index'))
+        ->assertOk()
+        ->assertDontSee('confirm(', false);
 
     $this->actingAs($admin)
         ->get(route('admin.users.index'))
         ->assertOk()
+        ->assertDontSee('confirm(', false)
         ->assertSee('isEditOpen: false', false)
         ->assertDontSee('editingUser: {"id"', false)
         ->assertViewHas('activeUsersTotal', 18)
@@ -316,4 +332,48 @@ test('admin users edit validation failure reopens edit modal without leaking int
     $failedEdit->assertOk()
         ->assertSee('isEditOpen: true', false)
         ->assertSee('<input id="name" name="name" type="text" required value=""', false);
+});
+
+test('admin can render puskesmas edit and kunjungan index views without legacy modals or rawat inap', function () {
+    $admin = User::factory()->admin()->create();
+    $kecamatan = Kecamatan::factory()->withPolygon()->create();
+
+    $facility = Puskesmas::factory()->create([
+        'kecamatan_id' => $kecamatan->id,
+        'kode_puskesmas' => 'P32719801',
+        'nama_puskesmas' => 'Puskesmas Uji View Admin',
+        'kategori_layanan' => ServiceCategory::NonRawatInap,
+    ]);
+    Operasional::factory()->create(['puskesmas_id' => $facility->id]);
+    TenagaMedis::factory()->create(['puskesmas_id' => $facility->id]);
+    KunjunganPasien::factory()->create([
+        'puskesmas_id' => $facility->id,
+        'tahun' => 2025,
+        'bulan' => 1,
+        'total_pasien_bulanan' => 720,
+        'kapasitas_maksimal_bulanan' => 850,
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.puskesmas.edit', $facility))
+        ->assertOk()
+        ->assertSee($facility->nama_puskesmas)
+        ->assertSee('id="admin-coord-boundaries"', false)
+        ->assertSee('<option value="Non Rawat Inap" selected>', false)
+        ->assertDontSee('value="Rawat Inap"', false);
+
+    $this->actingAs($admin)
+        ->get(route('admin.kunjungan.index', $facility))
+        ->assertOk()
+        ->assertSee('Catat atau Perbarui Kunjungan Bulanan')
+        ->assertSee('id="live-density-preview"', false)
+        ->assertSee('01/2025')
+        ->assertSee('850');
+
+    // Pastikan modal logout memakai properti confirmLabel agar label tombol konfirmasi tampil konsisten.
+    $this->actingAs($admin)
+        ->get(route('admin.puskesmas.index'))
+        ->assertOk()
+        ->assertSee("confirmLabel: 'Ya, Keluar'", false)
+        ->assertDontSee('confirmText', false);
 });

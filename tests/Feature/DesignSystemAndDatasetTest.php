@@ -13,7 +13,7 @@ test('dataset referensi csv dan geojson tersedia lengkap dengan jumlah baris ses
     ];
 
     foreach ($csvCounts as $file => $expectedRows) {
-        $path = database_path('seeders/csv/' . $file);
+        $path = database_path('seeders/csv/'.$file);
         expect(is_file($path))->toBeTrue();
 
         $handle = fopen($path, 'r');
@@ -31,7 +31,7 @@ test('dataset referensi csv dan geojson tersedia lengkap dengan jumlah baris ses
     }
 
     foreach (['jalan_utama.geojson', 'kecamatan.geojson', 'puskesmas.geojson'] as $geoFile) {
-        $geoPath = public_path('geojson/' . $geoFile);
+        $geoPath = public_path('geojson/'.$geoFile);
         expect(is_file($geoPath))->toBeTrue();
         $decoded = json_decode((string) file_get_contents($geoPath), true);
         expect($decoded)->toBeArray()->and($decoded['type'] ?? null)->toBe('FeatureCollection');
@@ -70,6 +70,15 @@ test('komponen blade dasar sdss merender atribut aksesibilitas dan ikon lucide d
         ->toContain('role="dialog"')
         ->toContain('aria-modal="true"')
         ->toContain('Detail Puskesmas');
+
+    $confirmHtml = Blade::render('<x-ui.confirm-modal />');
+    expect($confirmHtml)
+        ->toContain('role="dialog"')
+        ->toContain('aria-modal="true"')
+        ->toContain('puskesmap-confirm.window');
+
+    $linkHtml = Blade::render('<x-ui.button variant="link" href="/">Beranda</x-ui.button>');
+    expect($linkHtml)->toContain('px-0');
 
     expect(config('sdss.capacity.default_monthly'))->toBe(850);
 });

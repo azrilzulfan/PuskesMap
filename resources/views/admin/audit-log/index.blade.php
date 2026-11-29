@@ -3,7 +3,7 @@
     greeting="Audit Log Perubahan Data"
     subtitle="Keamanan & transparansi riwayat mutasi master Puskesmas, operasional, Nakes, dan akun"
 >
-    {{-- Row 1: Bento Filter + Highlight Count Card --}}
+    {{-- Baris 1: Filter & Kartu Ringkasan --}}
     <section class="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <form method="GET" action="{{ route('admin.audit-log.index') }}"
               class="lg:col-span-8 flex flex-col justify-between rounded-[24px] bg-white p-6 shadow-[0_8px_24px_rgba(0,121,121,0.05)]">
@@ -57,7 +57,7 @@
         </article>
     </section>
 
-    {{-- Row 2: Tabel Audit Log --}}
+    {{-- Baris 2: Tabel Audit Log --}}
     <section class="overflow-hidden rounded-[24px] bg-white shadow-[0_8px_24px_rgba(0,121,121,0.05)]">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-primary/10 text-left text-xs">
@@ -95,7 +95,7 @@
                                 <p>Belum ada catatan aktivitas.</p>
                                 @if ($selectedAction !== null || $selectedTable !== null)
                                     <a href="{{ route('admin.audit-log.index') }}"
-                                       class="mt-3 inline-flex min-h-9 items-center rounded-xl bg-surface-mint px-4 py-1.5 text-xs font-bold text-primary-dark hover:bg-card-mint">
+                                       class="mt-3 inline-flex min-h-11 items-center rounded-xl bg-surface-mint px-4 py-1.5 text-xs font-bold text-primary-dark hover:bg-card-mint">
                                         Tampilkan Semua Log
                                     </a>
                                 @endif

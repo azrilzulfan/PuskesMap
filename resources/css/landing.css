@@ -84,10 +84,6 @@
   transform: translateX(12px) scale(0.92);
 }
 
-#main-navbar.is-scrolled #nav-menu {
-  display: none;
-}
-
 /* ===== Mobile Curved Notch Bottom Navbar (< 768px) ===== */
 .mobile-dock-shadow {
   filter:

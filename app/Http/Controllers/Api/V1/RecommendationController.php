@@ -28,7 +28,8 @@ class RecommendationController extends Controller
         $facilities = $radius !== null
             ? $this->spatialAnalysis->getFacilitiesInBuffer($lat, $lng, (float) $radius, withBufferGeometry: false)['facilities']
             : $this->spatialAnalysis->getNearestFacilities($lat, $lng, null);
-        $ranked = $this->recommendationService->rankFacilities($facilities, $scenario);
+        $eligible = $this->recommendationService->filterEligible($facilities, $scenario);
+        $ranked = $this->recommendationService->rankEligibleFacilities($eligible, $scenario);
 
         $recommendations = $ranked->values()->map(function (array $item, int $index) use ($request): array {
             return [
@@ -52,7 +53,7 @@ class RecommendationController extends Controller
                 'lat' => $lat,
                 'lng' => $lng,
             ],
-            'total_evaluated' => $facilities->count(),
+            'total_evaluated' => $eligible->count(),
             'recommendations' => $recommendations,
         ]);
     }

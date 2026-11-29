@@ -16,9 +16,11 @@
         table.data th, table.data td { border: 1px solid #E1E7EC; padding: 5px 6px; text-align: left; }
         table.data th { background: #EAF4F3; color: #074E4C; font-weight: bold; }
         .num { text-align: right; }
-        .badge-tinggi { color: #DC2626; font-weight: bold; }
-        .badge-ideal { color: #16A34A; font-weight: bold; }
-        .badge-rendah { color: #2563EB; font-weight: bold; }
+        .badge-tinggi { color: #B42318; font-weight: bold; }
+        .badge-ideal { color: #157347; font-weight: bold; }
+        .badge-rendah { color: #0A6663; font-weight: bold; }
+        .notes { margin-top: 14px; padding: 8px 10px; background: #F4F7F6; border: 1px solid #E1E7EC; font-size: 8.5px; color: #4E5D6C; line-height: 1.45; }
+        .notes strong { color: #111C24; }
     </style>
 </head>
 <body>
@@ -27,15 +29,15 @@
 @endphp
     <h1>Laporan Analitik Spasial Layanan Puskesmas Kota Bogor (PuskesMap SDSS)</h1>
     <div class="meta">
-        Dicetak pada: {{ $generatedAt }} &bull; Wilayah: {{ $selectedDistrictName ? 'Kec. '.$selectedDistrictName : 'Seluruh Kota Bogor' }} &bull; Tahun Kunjungan: {{ $tahun }} &bull; Radius Buffer Analisis: {{ $bufferKm }} km
+        Dicetak pada: {{ $generatedAt }} &bull; Wilayah: {{ $selectedDistrictName ? 'Kec. '.$selectedDistrictName : 'Seluruh Kota Bogor' }} &bull; Tahun Kunjungan: {{ $tahun }} &bull; Radius Buffer Analisis: {{ number_format((float) $bufferKm, 1) }} km
     </div>
 
     <table class="grid kpi">
         <tr>
             <td>
-                <div class="kpi-label">Cakupan Wilayah ({{ $bufferKm }} km)</div>
-                <div class="kpi-value">{{ $coverageScope['persentase_terlayani'] ?? $coverage['summary']['persentase_terlayani'] }}% Terlayani</div>
-                <div>Blankspot: {{ $coverageScope['blankspot_km2'] ?? $coverage['summary']['blankspot_km2'] }} km&sup2; ({{ $coverageScope['persentase_blankspot'] ?? $coverage['summary']['persentase_blankspot'] }}%)</div>
+                <div class="kpi-label">Cakupan Wilayah ({{ number_format((float) $bufferKm, 1) }} km)</div>
+                <div class="kpi-value">{{ number_format((float) ($coverageScope['persentase_terlayani'] ?? $coverage['summary']['persentase_terlayani']), 1) }}% Terlayani</div>
+                <div>Blankspot: {{ number_format((float) ($coverageScope['blankspot_km2'] ?? $coverage['summary']['blankspot_km2']), 2) }} km&sup2; ({{ number_format((float) ($coverageScope['persentase_blankspot'] ?? $coverage['summary']['persentase_blankspot']), 1) }}%)</div>
             </td>
             <td>
                 <div class="kpi-label">Rasio Ekuitas (1 : {{ number_format($equity['standard_population_per_facility'], 0, ',', '.') }})</div>
@@ -45,11 +47,11 @@
             <td>
                 <div class="kpi-label">{{ $selectedDistrictName ? 'Total Populasi Kecamatan' : 'Total Populasi Kota' }}</div>
                 <div class="kpi-value">{{ number_format($equity['city_totals']['population'], 0, ',', '.') }} Jiwa</div>
-                <div>Luas Wilayah: {{ $coverageScope['luas_wilayah_km2'] ?? $coverage['summary']['luas_kota_km2'] }} km&sup2;</div>
+                <div>Luas Wilayah: {{ number_format((float) ($coverageScope['luas_wilayah_km2'] ?? $coverage['summary']['luas_kota_km2']), 2) }} km&sup2;</div>
             </td>
             <td>
                 <div class="kpi-label">Spektrum Beban PSW</div>
-                <div class="kpi-value">Rata-rata: {{ $workload['summary']['average_score'] }}</div>
+                <div class="kpi-value">Rata-rata: {{ number_format((float) ($workload['summary']['average_score'] ?? 0), 2) }}</div>
                 <div>Tinggi: {{ $workload['summary']['counts']['Tinggi'] ?? 0 }} | Ideal: {{ $workload['summary']['counts']['Ideal'] ?? 0 }} | Rendah: {{ $workload['summary']['counts']['Rendah'] ?? 0 }}</div>
             </td>
         </tr>
@@ -81,9 +83,9 @@
                     <td class="num">{{ $district['puskesmas_count'] }}</td>
                     <td class="num">{{ $district['target_count'] }}</td>
                     <td>{{ $district['ratio_status'] }}</td>
-                    <td class="num">{{ $distCov ? $distCov['persentase_terlayani'].'%' : '-' }}</td>
-                    <td class="num">{{ $distCov ? $distCov['blankspot_km2'] : '-' }}</td>
-                    <td class="num">{{ $district['avg_psw_score'] }}</td>
+                    <td class="num">{{ $distCov ? number_format((float) $distCov['persentase_terlayani'], 1).'%' : '-' }}</td>
+                    <td class="num">{{ $distCov ? number_format((float) $distCov['blankspot_km2'], 2) : '-' }}</td>
+                    <td class="num">{{ number_format((float) $district['avg_psw_score'], 2) }}</td>
                     <td>{{ $district['psw_spectrum'] }}</td>
                 </tr>
             @endforeach
@@ -114,16 +116,45 @@
                     <td>{{ $item['nama_puskesmas'] }}</td>
                     <td>{{ $item['nama_kecamatan'] }}</td>
                     <td>{{ $item['igd_24jam'] ? '24 Jam' : 'Reguler' }}</td>
-                    <td class="num">{{ $item['persentase_kelengkapan'] }}%</td>
+                    <td class="num">{{ number_format((float) $item['persentase_kelengkapan'], 1) }}%</td>
                     <td class="num">{{ $item['jumlah_posyandu'] }}</td>
                     <td class="num">{{ $item['jumlah_sekolah'] }}</td>
                     <td class="num">{{ number_format($item['total_pasien_bulanan'], 0, ',', '.') }}</td>
-                    <td class="num">{{ $item['persentase_keramaian'] }}%</td>
-                    <td class="num">{{ $item['skor_psw'] }}</td>
+                    <td class="num">{{ number_format((float) $item['persentase_keramaian'], 1) }}%</td>
+                    <td class="num">{{ number_format((float) $item['skor_psw'], 2) }}</td>
                     <td class="badge-{{ strtolower($item['spektrum']) }}">{{ $item['spektrum'] }}</td>
                 </tr>
             @endforeach
         </tbody>
     </table>
+
+    @if (! empty($roadAccess['summary']))
+        <h2>Ringkasan Zona Aksesibilitas Jalan (Jangkauan Jalan)</h2>
+        <table class="data">
+            <thead>
+                <tr>
+                    <th>Kategori Jangkauan</th>
+                    <th class="num">Jumlah Poligon Zona</th>
+                    <th class="num">Total Luas (km&sup2;)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($roadAccess['summary'] as $zone)
+                    <tr>
+                        <td>{{ $zone['kategori_jangkauan'] }}</td>
+                        <td class="num">{{ $zone['total_zones'] }}</td>
+                        <td class="num">{{ number_format((float) $zone['total_area_km2'], 3) }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
+
+    <div class="notes">
+        <strong>Catatan Metodologi &amp; Transparansi Data:</strong>
+        (1) Kunjungan bulanan tahun 2025 berasal dari rata-rata kunjungan pasien baru tahunan Tabel 5 Profil Kesehatan Dinkes Kota Bogor 2025 dibagi 12 bulan dengan kapasitas acuan 850 pasien baru/bulan.
+        (2) Indeks PSW-Index dihitung dengan bobot 0,40 populasi per puskesmas kecamatan + 0,20 sekolah binaan + 0,20 posyandu + 0,20 rata-rata kunjungan bulanan (Tinggi &ge; 0,70; Ideal 0,40–0,69; Rendah &lt; 0,40).
+        (3) Perhitungan jarak radius rekomendasi MAUT memakai jarak geodetik PostGIS <code>::geography</code>, sedangkan area cakupan wilayah dan blankspot dihitung dengan proyeksi planar UTM Zone 48S (<code>EPSG:32748</code>).
+    </div>
 </body>
 </html>

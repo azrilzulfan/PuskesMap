@@ -55,29 +55,35 @@
             'visible' => (bool) $user?->isAdmin(),
         ],
     ];
+
+    $cleanSearchParams = array_filter($searchParams, fn ($v) => $v !== null && $v !== '');
+    $resetSearchUrl = $searchAction
+        ? $searchAction.(count($cleanSearchParams) > 0 ? '?'.http_build_query($cleanSearchParams) : '')
+        : '#';
 @endphp
 
-<x-layout :title="$title" body-class="min-h-dvh bg-[#eef3f2] text-ink font-sans">
+@component('layouts.app', ['title' => $title, 'bodyBg' => 'bg-[#eef3f2]', 'bodyClass' => 'text-ink font-sans'])
     <div x-data="{ mobileOpen: false }" class="mx-auto flex min-h-dvh max-w-[1440px] flex-col gap-5 p-4 sm:p-6 lg:flex-row lg:gap-7 lg:p-7">
 
-        {{-- Mobile Top Pill Header (< lg, tetap terlihat saat discroll) --}}
+        {{-- Header Mobile Sticky (< lg) --}}
         <div class="lg:hidden sticky top-3 z-40 space-y-2">
-            <header class="flex items-center justify-between gap-3 rounded-full bg-white/95 px-4 py-2.5 shadow-[0_8px_24px_rgba(0,121,121,0.09)] backdrop-blur-md">
-                <a href="{{ route('analitik.index') }}" class="flex items-center gap-2.5">
-                    <img src="{{ asset('images/logo-sm.png') }}" alt="PuskesMap" class="h-8 w-auto object-contain">
-                    <span class="text-base font-extrabold tracking-tight text-primary">PuskesMap</span>
+            <header class="flex items-center justify-between gap-2 sm:gap-3 rounded-full bg-white/95 px-3 py-1.5 sm:px-4 sm:py-2 shadow-[0_8px_24px_rgba(0,121,121,0.09)] backdrop-blur-md">
+                <a href="{{ route('analitik.index') }}" class="inline-flex min-h-11 items-center gap-2 sm:gap-2.5 shrink-0">
+                    <img src="{{ asset('images/logo-sm.png') }}" alt="PuskesMap" class="h-7 sm:h-8 w-auto shrink-0 object-contain">
+                    <span class="whitespace-nowrap text-sm sm:text-base font-extrabold tracking-tight text-primary">PuskesMap</span>
                 </a>
 
-                <div class="flex items-center gap-2">
+                <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
                     <a href="{{ route('analitik.peta') }}"
-                       class="inline-flex min-h-9 items-center rounded-full px-3.5 py-1.5 text-xs font-bold transition {{ request()->routeIs('analitik.peta') ? 'bg-ink text-white' : 'bg-primary-dark text-white hover:opacity-95' }}">
-                        Peta Internal
+                       aria-label="Peta Spasial Internal"
+                       class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 sm:px-3.5 py-2 text-[11px] sm:text-xs font-bold transition {{ request()->routeIs('analitik.peta') ? 'bg-ink text-white' : 'bg-primary-dark text-white hover:opacity-95' }}">
+                        Peta<span class="hidden min-[360px]:inline">&nbsp;Internal</span>
                     </a>
                     <button type="button"
                             @click="mobileOpen = !mobileOpen"
                             :aria-expanded="mobileOpen.toString()"
                             aria-label="Buka menu navigasi"
-                            class="inline-flex size-10 items-center justify-center rounded-full bg-surface-mint text-primary-dark cursor-pointer">
+                            class="inline-flex size-11 items-center justify-center rounded-full bg-surface-mint text-primary-dark cursor-pointer">
                         <svg x-show="!mobileOpen" class="size-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
                         </svg>
@@ -88,7 +94,7 @@
                 </div>
             </header>
 
-            {{-- Mobile Dropdown --}}
+            {{-- Dropdown Menu Mobile --}}
             <div x-show="mobileOpen" x-cloak @click.outside="mobileOpen = false" @keydown.escape.window="mobileOpen = false"
                  class="rounded-[22px] bg-white p-3 shadow-float space-y-1 text-xs font-bold">
                 <div class="mb-1.5 flex items-center gap-2.5 rounded-xl bg-surface-mint/60 px-3.5 py-2.5">
@@ -104,21 +110,29 @@
                     @if ($item['visible'])
                         <a href="{{ $item['href'] }}"
                            @if ($item['active']) aria-current="page" @endif
-                           class="block rounded-xl px-4 py-2.5 {{ $item['active'] ? 'bg-primary-dark text-white' : 'text-body hover:bg-surface-mint' }}">
+                           class="min-h-11 flex items-center rounded-xl px-4 py-2.5 {{ $item['active'] ? 'bg-primary-dark text-white' : 'text-body hover:bg-surface-mint' }}">
                             {{ $item['label'] }}
                         </a>
                     @endif
                 @endforeach
-                <form method="POST" action="{{ route('logout') }}" class="pt-1 border-t border-primary/10">
+                <form method="POST"
+                      action="{{ route('logout') }}"
+                      @submit.prevent="$dispatch('puskesmap-confirm', {
+                          title: 'Keluar dari sesi dashboard?',
+                          message: 'Sesi kerja Anda akan ditutup dan diarahkan ke halaman login.',
+                          confirmLabel: 'Ya, Keluar',
+                          form: $el
+                      })"
+                      class="pt-1 border-t border-primary/10">
                     @csrf
-                    <button type="submit" class="w-full text-left rounded-xl px-4 py-2.5 font-extrabold text-accent-strong hover:bg-surface-mint cursor-pointer">
+                    <button type="submit" class="min-h-11 flex items-center w-full text-left rounded-xl px-4 py-2.5 font-extrabold text-accent-strong hover:bg-surface-mint cursor-pointer">
                         Keluar
                     </button>
                 </form>
             </div>
         </div>
 
-        {{-- Left Floating Vertical Pill Sidebar (Desktop >= lg, sticky saat halaman discroll) --}}
+        {{-- Rail Navigasi Kiri Sticky (Desktop >= lg) --}}
         <aside class="hidden lg:flex lg:sticky lg:top-7 lg:self-start lg:h-[calc(100dvh-3.5rem)] w-[68px] shrink-0 flex-col items-center gap-5 pt-1 z-30" aria-label="Sidebar Navigasi Dashboard">
             <a href="{{ route('analitik.index') }}"
                title="Dasbor Analitik PuskesMap"
@@ -180,12 +194,19 @@
                 </div>
 
                 <div class="flex flex-col items-center gap-3 pt-4">
-                    <form method="POST" action="{{ route('logout') }}" onsubmit="return confirm('Keluar dari sesi dashboard?');">
+                    <form method="POST"
+                          action="{{ route('logout') }}"
+                          @submit.prevent="$dispatch('puskesmap-confirm', {
+                              title: 'Keluar dari sesi dashboard?',
+                              message: 'Sesi kerja Anda akan ditutup dan diarahkan ke halaman login.',
+                              confirmLabel: 'Ya, Keluar',
+                              form: $el
+                          })">
                         @csrf
                         <button type="submit"
                                 title="Keluar"
                                 aria-label="Keluar dari akun"
-                                class="group relative flex size-10 items-center justify-center rounded-full text-muted transition hover:bg-surface-mint hover:text-accent-strong cursor-pointer">
+                                class="group relative flex size-11 items-center justify-center rounded-full text-muted transition hover:bg-surface-mint hover:text-accent-strong cursor-pointer">
                             <svg class="size-[19px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
                             </svg>
@@ -210,7 +231,7 @@
 
         {{-- Area Konten Utama --}}
         <div class="flex-1 min-w-0 space-y-5">
-            {{-- Top Greeting & Search Pill Header (persis layout referensi) --}}
+            {{-- Header Sapaan & Pencarian --}}
             <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between pt-1">
                 <div class="min-w-0">
                     <h1 class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-ink leading-tight">
@@ -224,7 +245,7 @@
                 <div class="flex flex-wrap items-center gap-2.5">
                     @if ($searchAction)
                         <form method="GET" action="{{ $searchAction }}"
-                              class="flex h-12 w-full sm:w-72 items-center justify-between gap-1.5 rounded-full bg-white pl-5 pr-1.5 shadow-[0_6px_20px_rgba(0,121,121,0.06)] focus-within:ring-2 focus-within:ring-primary/25">
+                              class="flex h-12 w-full sm:w-72 items-center justify-between gap-1 rounded-full bg-white pl-5 pr-0.5 shadow-[0_6px_20px_rgba(0,121,121,0.06)] focus-within:ring-2 focus-within:ring-primary/25">
                             @foreach ($searchParams as $paramKey => $paramVal)
                                 @if ($paramVal !== null && $paramVal !== '')
                                     <input type="hidden" name="{{ $paramKey }}" value="{{ $paramVal }}">
@@ -239,16 +260,16 @@
                                    aria-label="{{ $searchPlaceholder }}"
                                    class="w-full min-w-0 bg-transparent text-xs font-medium text-ink placeholder:text-placeholder focus:outline-none">
                             @if ((string) $searchValue !== '')
-                                <a href="{{ $searchAction.(count(array_filter($searchParams, fn ($v) => $v !== null && $v !== '')) > 0 ? '?'.http_build_query(array_filter($searchParams, fn ($v) => $v !== null && $v !== '')) : '') }}"
+                                <a href="{{ $resetSearchUrl }}"
                                    title="Bersihkan pencarian"
                                    aria-label="Bersihkan pencarian"
-                                   class="flex size-7 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-surface-mint hover:text-ink">
+                                   class="flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-surface-mint hover:text-ink">
                                     &times;
                                 </a>
                             @endif
                             <button type="submit"
                                     aria-label="Cari"
-                                    class="flex size-9 shrink-0 items-center justify-center rounded-full bg-ink text-white transition hover:bg-primary cursor-pointer">
+                                    class="flex size-11 shrink-0 items-center justify-center rounded-full bg-ink text-white transition hover:bg-primary cursor-pointer">
                                 <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
                                     <circle cx="11" cy="11" r="7"/>
                                     <path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
@@ -264,4 +285,6 @@
             {{ $slot }}
         </div>
     </div>
-</x-layout>
+
+    <x-ui.confirm-modal />
+@endcomponent

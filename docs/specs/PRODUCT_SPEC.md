@@ -8,8 +8,8 @@ File ini adalah cetak biru produk yang menjelaskan **APA** yang dibuat dan **KEN
 ## Metadata
 
 - Nama Produk: PuskesMap — Sistem Pendukung Keputusan Spasial (WebGIS) Pemetaan Layanan dan Prioritas Puskesmas Kota Bogor
-- Status Spec: Disetujui & Disinkronkan ke Implementasi (`T-01`)
-- Terakhir diperbarui: 2026-11-23
+- Status Spec: Disetujui & Disinkronkan ke Implementasi (`T-01` -> `T-03D-TrackBack`)
+- Terakhir diperbarui: 2026-11-28
 - File Bahan / Referensi:
   - Dataset resmi 2025–2026 di [`database/seeders/csv/`](../../database/seeders/csv) dan [`docs/sql/provenance.csv`](../sql/provenance.csv)
   - Arsip historis awal: [`Software Requirements Specification (SRS) (revisi 12).pdf`](../archive/Software%20Requirements%20Specification%20%28SRS%29%20%28revisi%2012%29.pdf)
@@ -36,14 +36,14 @@ File ini adalah cetak biru produk yang menjelaskan **APA** yang dibuat dan **KEN
   - Menjelajahi peta interaktif 25 Puskesmas dan batas 6 Kecamatan di Kota Bogor (`FR-01`).
   - Mencari Puskesmas berdasarkan kecocokan nama fasilitas, alamat, atau nama kecamatan dengan jeda input otomatis (*debounce* `300 ms` — `FR-03`) serta memfilter berdasarkan wilayah kecamatan, kesiapan IGD 24 jam, status jam buka, dan kategori kelengkapan tenaga kesehatan (`FR-04`).
   - Menentukan titik lokasi melalui sensor geolokasi HTML5 (GPS perangkat) atau klik pin manual di peta (`FR-05`), memilih radius pencarian (`1 km`, `3 km`, atau `5 km` — `FR-06`), dan mendapatkan rekomendasi **Top-3 Puskesmas terbaik** menggunakan metode MAUT pada skenario **`Darurat`** atau **`Reguler`** disertai penyorotan otomatis pada peringkat pertama (`FR-07`, `FR-08`).
-  - Melihat halaman/panel detail lengkap setiap Puskesmas: alamat lengkap, kecamatan, kontak darurat, jam pelayanan, kesiagaan IGD 24 jam, kategori layanan, beban binaan UKM (Posyandu & Sekolah), rincian ketersediaan 9 profesi tenaga kesehatan, indikator estimasi keramaian pasien bulanan, dan tombol tautan langsung ke situs resmi `kotabogor.go.id` (`FR-02`, `FR-12`, `FR-13`, `FR-22`).
+  - Melihat halaman/panel detail lengkap setiap Puskesmas: alamat lengkap, kecamatan, kontak darurat, jam pelayanan, kesiagaan IGD 24 jam, kategori layanan, beban binaan UKM (Posyandu & Sekolah), rincian ketersediaan 9 profesi tenaga kesehatan, indikator estimasi keramaian pasien bulanan, dan tombol tautan langsung ke situs resmi `dinkes.kotabogor.go.id/<slug>` (`FR-02`, `FR-12`, `FR-13`, `FR-22`).
 - **Pemerintah / Staf Dinas Kesehatan Kota Bogor (Role `pemerintah` — Wajib Login via `FR-14`, `FR-15`):**
   - Memiliki seluruh akses Masyarakat Umum ditambah akses ke skenario bobot MAUT ke-3 yaitu **`Evaluasi Pemda`** (`FR-07`).
   - Mengaktifkan layer analitik spasial kewilayahan:
     1. **Peta Choropleth Rasio Penduduk (`FR-10`):** Evaluasi rasio Puskesmas per 30.000 penduduk di 6 kecamatan (*Ideal* `<= 1:30.000` vs *Kurang* `> 1:30.000`).
     2. **Buffer Cakupan Wilayah Layanan `1,5 km` atau `3,0 km` & Deteksi *Blank Spot* (`FR-09`):** Visualisasi cakupan geografis gabungan (`ST_Buffer` & `ST_Union`) dari 25 Puskesmas untuk memperlihatkan area permukiman di luar jangkauan layanan.
     3. **Layer Zona Jangkauan Jalan & Jaringan Jalan Utama (`FR-23`):** Visualisasi 37 poligon zona keterjangkauan faskes/jalan dan 941 ruas jalan utama Kota Bogor.
-  - Membuka Dasbor Analitik Spasial (`FR-11`) & evaluasi **Indeks Beban Spasial Wilayah (`PSW-Index` — `FR-24`)** untuk melihat peringkat beban wilayah ke-25 Puskesmas dalam spektrum *Tinggi*, *Ideal*, dan *Rendah*.
+  - Membuka Dasbor Analitik Spasial (`FR-11`) & peta internal (`/analitik/peta`) dengan filter kecamatan, buffer, dan tahun kunjungan (`?tahun=`) untuk evaluasi **Indeks Beban Spasial Wilayah (`PSW-Index` — `FR-24`)** 25 Puskesmas dalam spektrum *Tinggi*, *Ideal*, dan *Rendah*.
   - Mengunduh tabel rekapitulasi profil, rasio layanan, dan skor beban spasial 25 Puskesmas dalam format **CSV** dan **PDF** siap cetak (`FR-21`).
 - **Administrator Sistem (Role `admin` — Wajib Login via `FR-14`, `FR-15`):**
   - Memiliki seluruh akses Pemerintah ditambah pengelolaan data master (*CRUD*):
@@ -59,7 +59,7 @@ File ini adalah cetak biru produk yang menjelaskan **APA** yang dibuat dan **KEN
 1. **Modul Peta Interaktif & Eksplorasi Publik (`FR-01`, `FR-03`, `FR-04`):** Peta dasar Kota Bogor (dengan pilihan basemap *OSM Standar* dan *Grey Lite*), pin kustom pembeda Puskesmas Reguler vs UGD 24 Jam, pencarian *real-time* (*debounce* `300 ms`), dan filter multi-kriteria.
 2. **Modul Pencarian Radius Geodetik & Rekomendasi Top-3 MAUT (`FR-05` s/d `FR-08`):** Penentuan titik pengguna (GPS/Pin Manual), filter jarak `ST_DWithin` (`1 km`, `3 km`, atau `5 km`), normalisasi Min-Max 5 kriteria, pemilihan skenario bobot, kartu peringkat `#1`, `#2`, `#3` dengan rincian kontribusi nilai, serta penyorotan otomatis Puskesmas peringkat `#1` di peta.
 3. **Modul Detail Profil Puskesmas (`FR-02`, `FR-12`, `FR-13`, `FR-22`):** Ringkasan identitas, kontak resmi, jam layanan, komposisi 9 profesi Nakes (beserta persentase pemenuhan standar Permenkes 43/2019 & 19/2024), beban binaan UKM (Posyandu & Sekolah 2025), indikator estimasi keramaian & grafik kunjungan bulanan 12 bulan, serta tautan resmi `https://dinkes.kotabogor.go.id/<slug>`.
-4. **Modul Analitik Spasial & Beban Wilayah Dinkes (`FR-09` s/d `FR-11`, `FR-21`, `FR-23`, `FR-24`):** Layer tematik rasio penduduk kecamatan, buffer cakupan layanan `1,5 km` atau `3,0 km` (*blank spot*), 37 poligon jangkauan jalan, 941 ruas jalan utama, dasbor eksekutif & peringkat `PSW-Index`, serta ekspor laporan CSV dan PDF.
+4. **Modul Analitik Spasial & Beban Wilayah Dinkes (`FR-09` s/d `FR-11`, `FR-21`, `FR-23`, `FR-24`):** Layer tematik rasio penduduk kecamatan, buffer cakupan layanan `1,5 km` atau `3,0 km` (*blank spot*), 37 poligon jangkauan jalan, 941 ruas jalan utama, dasbor eksekutif & peringkat `PSW-Index` lintas tahun (`?tahun=`), serta ekspor laporan CSV dan PDF.
 5. **Modul Manajemen Data Master, RBAC & Audit Log (`FR-14` s/d `FR-20`, `NFR-05` s/d `NFR-07`, `NFR-09`):** Autentikasi berbasis sesi (Bcrypt 12, CSRF, *timeout* 120 menit) untuk `pemerintah` dan `admin`, CRUD tervalidasi spasial (`ST_Contains`), rekalkulasi otomatis `skor_psw`, *soft-deactivation* akun (`is_active`), dan log audit mutasi data berpaginasi (`10`–`25` baris per halaman).
 
 ### Batasan (Out-of-Scope / Tidak Dibuat)

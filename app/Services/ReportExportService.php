@@ -7,6 +7,7 @@ use App\Models\Kecamatan;
 use App\Models\Puskesmas;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportExportService
@@ -18,10 +19,14 @@ class ReportExportService
 
     public function streamCsv(?int $kecamatanId = null, float $bufferKm = 1.5, int $tahun = 2025): StreamedResponse
     {
-        $rows = $this->collectFacilityReportRows($kecamatanId, $tahun);
+        $pswRows = $this->workloadService->calculatePSWIndex($tahun);
+        $coverage = $this->spatialAnalysis->calculateServiceArea($bufferKm);
+        $equity = $this->spatialAnalysis->getEquityAnalysis($kecamatanId, $tahun, $pswRows);
+        $roadAccess = $this->spatialAnalysis->analyzeRoadAccessibility($kecamatanId);
+        $rows = $this->collectFacilityReportRows($kecamatanId, $tahun, $pswRows);
         $filename = sprintf('laporan-analitik-puskesmap-%s.csv', now()->format('Ymd-His'));
 
-        return response()->streamDownload(function () use ($rows, $bufferKm): void {
+        return response()->streamDownload(function () use ($rows, $bufferKm, $tahun, $coverage, $equity, $roadAccess): void {
             $handle = fopen('php://output', 'wb');
             if ($handle === false) {
                 return;
@@ -49,6 +54,7 @@ class ReportExportService
                 'Skor PSW',
                 'Spektrum Beban',
                 'Buffer Cakupan (km)',
+                'Tahun Kunjungan',
             ], ',', '"', '');
 
             foreach ($rows as $row) {
@@ -61,18 +67,68 @@ class ReportExportService
                     $row['igd_24jam'] ? 'Ya' : 'Tidak',
                     $row['jam_buka'],
                     $row['jam_tutup'],
-                    $row['persentase_kelengkapan'],
+                    number_format((float) $row['persentase_kelengkapan'], 2, '.', ''),
                     $row['kategori_jumlah_nakes'],
                     $row['jumlah_posyandu'],
                     $row['jumlah_sekolah'],
                     $row['total_pasien_bulanan'],
-                    $row['persentase_keramaian'],
+                    number_format((float) $row['persentase_keramaian'], 2, '.', ''),
                     $row['status_kepadatan'],
-                    $row['skor_psw'],
+                    number_format((float) $row['skor_psw'], 2, '.', ''),
                     $row['spektrum'],
-                    $bufferKm,
+                    number_format($bufferKm, 1, '.', ''),
+                    $tahun,
                 ], ',', '"', '');
             }
+
+            $coverageByDistrict = collect($coverage['per_kecamatan'] ?? [])->keyBy('kecamatan_id');
+
+            fputcsv($handle, [], ',', '"', '');
+            fputcsv($handle, ['RINGKASAN EKUITAS & CAKUPAN PER KECAMATAN'], ',', '"', '');
+            fputcsv($handle, [
+                'Kecamatan',
+                'Penduduk',
+                'Puskesmas Eksisting',
+                'Target Ideal (1:30.000)',
+                'Status Rasio',
+                'Terlayani (%)',
+                'Blankspot (km2)',
+                'Rata-rata PSW',
+                'Spektrum',
+            ], ',', '"', '');
+
+            foreach ($equity['districts'] as $district) {
+                $distCov = $coverageByDistrict->get($district['id']);
+                fputcsv($handle, [
+                    $district['nama_kecamatan'],
+                    $district['jumlah_penduduk'],
+                    $district['puskesmas_count'],
+                    $district['target_count'],
+                    $district['ratio_status'],
+                    $distCov ? number_format((float) $distCov['persentase_terlayani'], 1, '.', '') : '-',
+                    $distCov ? number_format((float) $distCov['blankspot_km2'], 2, '.', '') : '-',
+                    number_format((float) $district['avg_psw_score'], 2, '.', ''),
+                    $district['psw_spectrum'],
+                ], ',', '"', '');
+            }
+
+            fputcsv($handle, [], ',', '"', '');
+            fputcsv($handle, ['RINGKASAN ZONA AKSESIBILITAS JALAN'], ',', '"', '');
+            fputcsv($handle, ['Kategori Jangkauan', 'Jumlah Poligon Zona', 'Total Luas (km2)'], ',', '"', '');
+
+            foreach ($roadAccess['summary'] ?? [] as $zone) {
+                fputcsv($handle, [
+                    $zone['kategori_jangkauan'],
+                    $zone['total_zones'],
+                    number_format((float) $zone['total_area_km2'], 3, '.', ''),
+                ], ',', '"', '');
+            }
+
+            fputcsv($handle, [], ',', '"', '');
+            fputcsv($handle, ['CATATAN METODOLOGI & TRANSPARANSI DATA'], ',', '"', '');
+            fputcsv($handle, ['Kunjungan Bulanan 2025', 'Rata-rata tahunan Tabel 5 Profil Kesehatan Dinkes Kota Bogor 2025 dibagi 12 bulan (kapasitas acuan 850 pasien baru/bulan).'], ',', '"', '');
+            fputcsv($handle, ['PSW-Index', '0.40 N_pop + 0.20 N_edu + 0.20 N_pos + 0.20 N_kur (Tinggi >= 0.70, Ideal 0.40-0.69, Rendah < 0.40).'], ',', '"', '');
+            fputcsv($handle, ['Kalkulasi Spasial', 'Jarak radius MAUT memakai PostGIS ::geography; area cakupan & blankspot memakai buffer planar UTM Zone 48S (EPSG:32748).'], ',', '"', '');
 
             fclose($handle);
         }, $filename, [
@@ -85,11 +141,13 @@ class ReportExportService
         $selectedDistrictName = $kecamatanId !== null
             ? Kecamatan::query()->whereKey($kecamatanId)->value('nama_kecamatan')
             : null;
+        $pswRows = $this->workloadService->calculatePSWIndex($tahun);
         $coverage = $this->spatialAnalysis->calculateServiceArea($bufferKm);
         $coverageScope = $this->spatialAnalysis->summarizeCoverageScope($coverage, $kecamatanId, $selectedDistrictName);
-        $equity = $this->spatialAnalysis->getEquityAnalysis($kecamatanId, $tahun);
-        $workload = $this->workloadService->getWorkloadDistribution($kecamatanId, $tahun);
-        $facilities = $this->collectFacilityReportRows($kecamatanId, $tahun);
+        $equity = $this->spatialAnalysis->getEquityAnalysis($kecamatanId, $tahun, $pswRows);
+        $workload = $this->workloadService->getWorkloadDistribution($kecamatanId, $tahun, $pswRows);
+        $roadAccess = $this->spatialAnalysis->analyzeRoadAccessibility($kecamatanId);
+        $facilities = $this->collectFacilityReportRows($kecamatanId, $tahun, $pswRows);
 
         $filename = sprintf('laporan-analitik-puskesmap-%s.pdf', now()->format('Ymd-His'));
 
@@ -103,6 +161,7 @@ class ReportExportService
             'coverageScope' => $coverageScope,
             'equity' => $equity,
             'workload' => $workload,
+            'roadAccess' => $roadAccess,
             'facilities' => $facilities,
         ])->setPaper('a4', 'landscape');
 
@@ -110,11 +169,12 @@ class ReportExportService
     }
 
     /**
+     * @param  Collection<int, array<string, mixed>>|null  $precomputedPsw
      * @return array<int, array<string, mixed>>
      */
-    private function collectFacilityReportRows(?int $kecamatanId, int $tahun): array
+    private function collectFacilityReportRows(?int $kecamatanId, int $tahun, ?Collection $precomputedPsw = null): array
     {
-        $pswByFacility = $this->workloadService->calculatePSWIndex($tahun)->keyBy('puskesmas_id');
+        $pswByFacility = ($precomputedPsw ?? $this->workloadService->calculatePSWIndex($tahun))->keyBy('puskesmas_id');
 
         $facilities = Puskesmas::query()
             ->with(['kecamatan', 'operasional', 'tenagaMedis'])

@@ -97,7 +97,6 @@ class MapPayloadPresenter
                 'close_hour' => self::timeStringToDecimalHour($operasional?->jam_tutup, 14.0),
                 'is_open' => $operasional?->isOpenAt() ?? false,
                 'igd' => (bool) ($operasional?->status_igd_24jam ?? false),
-                'inap' => (bool) ($operasional?->rawat_inap ?? false),
                 'bpjs' => true,
                 'nakes_score' => round((float) ($tenagaMedis?->persentase_kelengkapan ?? 0.0), 1),
                 'nakes_count' => array_sum($counts),
@@ -147,14 +146,13 @@ class MapPayloadPresenter
      * @param  array<int, array<string, mixed>>  $districtStats
      * @return array<string, int|float>
      */
-    public static function buildCitySummary(array $puskesmasPayload, array $districtStats): array
+    public static function buildCitySummary(array $puskesmasPayload, array $districtStats = []): array
     {
         $count = count($puskesmasPayload);
 
         return [
             'total_puskesmas' => $count,
             'total_igd' => count(array_filter($puskesmasPayload, static fn (array $p): bool => (bool) $p['igd'])),
-            'total_inap' => count(array_filter($puskesmasPayload, static fn (array $p): bool => (bool) $p['inap'])),
             'avg_nakes_compliance' => $count > 0
                 ? round(array_sum(array_column($puskesmasPayload, 'nakes_score')) / $count, 1)
                 : 0.0,

@@ -45,7 +45,7 @@
             @if ($resolvedError) aria-invalid="true" @endif
             @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
             {{ $attributes->merge([
-                'class' => "min-h-11 w-full appearance-none rounded-[6px] border {$borderClass} bg-[var(--base)] py-2.5 pl-3.5 pr-10 text-base text-[var(--text)] transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 disabled:bg-[var(--surface)] disabled:text-[var(--text-muted)] disabled:cursor-not-allowed",
+                'class' => "min-h-11 w-full appearance-none rounded-xl border {$borderClass} bg-[var(--base)] py-2.5 pl-4 pr-10 text-base text-[var(--text)] transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 disabled:bg-[var(--surface)] disabled:text-[var(--text-muted)] disabled:cursor-not-allowed",
             ]) }}
         >
             @if ($placeholder)

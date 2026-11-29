@@ -58,13 +58,14 @@ class SpatialAnalysisService
     }
 
     /**
-     * Filter puskesmas facilities with optional operational and staffing criteria.
+     * Filter puskesmas facilities with optional operational, staffing, and yearly visit/PSW criteria.
      *
      * @param  array{
      *     kecamatan_id?: int|string|null,
      *     igd_24jam?: bool|string|int|null,
      *     jam_operasional?: string|null,
-     *     kelengkapan_nakes?: string|null
+     *     kelengkapan_nakes?: string|null,
+     *     tahun?: int|string|null
      * }  $filters
      * @return Collection<int, Puskesmas>
      */
@@ -73,7 +74,7 @@ class SpatialAnalysisService
         $query = $this->baseFacilityQuery($filters)
             ->orderBy('puskesmas.id');
 
-        $facilities = $query->get();
+        $facilities = $this->hydrateYearlyWorkloadScores($query->get(), $filters);
 
         return $this->applyOperatingHoursFilter($facilities, $filters['jam_operasional'] ?? null);
     }
@@ -85,7 +86,8 @@ class SpatialAnalysisService
      *     kecamatan_id?: int|string|null,
      *     igd_24jam?: bool|string|int|null,
      *     jam_operasional?: string|null,
-     *     kelengkapan_nakes?: string|null
+     *     kelengkapan_nakes?: string|null,
+     *     tahun?: int|string|null
      * }  $filters
      * @return Collection<int, Puskesmas>
      */
@@ -114,6 +116,7 @@ class SpatialAnalysisService
             $facilities = $facilities->sortBy('distance_meters')->values();
         }
 
+        $facilities = $this->hydrateYearlyWorkloadScores($facilities, $filters);
         $filtered = $this->applyOperatingHoursFilter($facilities, $filters['jam_operasional'] ?? null);
 
         if ($limit !== null) {
@@ -130,7 +133,8 @@ class SpatialAnalysisService
      *     kecamatan_id?: int|string|null,
      *     igd_24jam?: bool|string|int|null,
      *     jam_operasional?: string|null,
-     *     kelengkapan_nakes?: string|null
+     *     kelengkapan_nakes?: string|null,
+     *     tahun?: int|string|null
      * }  $filters
      * @return array{
      *     buffer_geometry: array<string, mixed>|null,
@@ -159,7 +163,7 @@ class SpatialAnalysisService
             )->orderBy('distance_meters');
 
             $facilities = $this->applyOperatingHoursFilter(
-                $query->get(),
+                $this->hydrateYearlyWorkloadScores($query->get(), $filters),
                 $filters['jam_operasional'] ?? null,
             );
 
@@ -210,16 +214,27 @@ class SpatialAnalysisService
      *         blankspot_km2: float,
      *         persentase_terlayani: float
      *     }>,
-     *     features: array<int, array<string, mixed>>
+     *     features: array<int, array<string, mixed>>,
+     *     scope?: array<string, mixed>
      * }
      */
-    public function calculateServiceArea(float $bufferKm = 1.5): array
+    public function calculateServiceArea(float $bufferKm = 1.5, ?int $kecamatanId = null): array
     {
         $cacheKey = 'sdss:coverage:'.number_format($bufferKm, 1, '.', '');
 
-        return Cache::rememberForever($cacheKey, function () use ($bufferKm): array {
+        $payload = Cache::rememberForever($cacheKey, function () use ($bufferKm): array {
             return $this->computeServiceArea($bufferKm);
         });
+
+        $districtFeatures = $payload['district_features'] ?? [];
+        unset($payload['district_features']);
+
+        if ($kecamatanId !== null) {
+            $payload['features'] = $districtFeatures[$kecamatanId] ?? [];
+            $payload['scope'] = $this->summarizeCoverageScope($payload, $kecamatanId);
+        }
+
+        return $payload;
     }
 
     /**
@@ -242,6 +257,7 @@ class SpatialAnalysisService
                 ],
                 'per_kecamatan' => [],
                 'features' => [],
+                'district_features' => [],
             ];
         }
 
@@ -287,7 +303,17 @@ class SpatialAnalysisService
                         WHEN cakupan.g IS NULL THEN ST_Transform(k.geom, 32748)
                         ELSE ST_Difference(ST_Transform(k.geom, 32748), cakupan.g)
                     END
-                ), 0) / 1e6)::numeric, 2) AS blankspot_km2
+                ), 0) / 1e6)::numeric, 2) AS blankspot_km2,
+                CASE
+                    WHEN cakupan.g IS NULL THEN NULL
+                    ELSE ST_AsGeoJSON(ST_Transform(ST_Intersection(ST_Transform(k.geom, 32748), cakupan.g), 4326), 6)
+                END AS covered_geojson,
+                ST_AsGeoJSON(ST_Transform(
+                    CASE
+                        WHEN cakupan.g IS NULL THEN ST_Transform(k.geom, 32748)
+                        ELSE ST_Difference(ST_Transform(k.geom, 32748), cakupan.g)
+                    END,
+                4326), 6) AS blankspot_geojson
              FROM kecamatan k
              LEFT JOIN cakupan ON TRUE
              WHERE k.geom IS NOT NULL
@@ -301,46 +327,57 @@ class SpatialAnalysisService
         $coveragePct = $cityArea > 0 ? round(($coveredArea / $cityArea) * 100, 1) : 0.0;
         $blankspotPct = $cityArea > 0 ? round(100.0 - $coveragePct, 1) : 0.0;
 
-        $perKecamatan = array_map(function (object $row): array {
+        $perKecamatan = [];
+        $districtFeatures = [];
+
+        foreach ($districtRows as $row) {
+            $districtId = (int) $row->kecamatan_id;
             $area = (float) $row->luas_wilayah_km2;
             $covered = (float) $row->luas_terlayani_km2;
+            $blankspot = (float) $row->blankspot_km2;
 
-            return [
-                'kecamatan_id' => (int) $row->kecamatan_id,
+            $perKecamatan[] = [
+                'kecamatan_id' => $districtId,
                 'kode_kecamatan' => (string) $row->kode_kecamatan,
                 'nama_kecamatan' => (string) $row->nama_kecamatan,
                 'luas_wilayah_km2' => $area,
                 'luas_terlayani_km2' => $covered,
-                'blankspot_km2' => (float) $row->blankspot_km2,
+                'blankspot_km2' => $blankspot,
                 'persentase_terlayani' => $area > 0 ? round(($covered / $area) * 100, 1) : 0.0,
             ];
-        }, $districtRows);
 
-        $features = [];
-
-        if (! empty($cityRow?->covered_geojson)) {
-            $features[] = [
-                'type' => 'Feature',
-                'geometry' => json_decode((string) $cityRow->covered_geojson, true),
-                'properties' => [
+            $slicedFeatures = array_values(array_filter([
+                $this->buildCoverageFeature($row->covered_geojson ?? null, [
                     'layer' => 'covered_zone',
+                    'kecamatan_id' => $districtId,
+                    'nama_kecamatan' => (string) $row->nama_kecamatan,
                     'buffer_km' => $bufferKm,
-                    'area_km2' => $coveredArea,
-                ],
-            ];
+                    'area_km2' => $covered,
+                ]),
+                $this->buildCoverageFeature($row->blankspot_geojson ?? null, [
+                    'layer' => 'blankspot_zone',
+                    'kecamatan_id' => $districtId,
+                    'nama_kecamatan' => (string) $row->nama_kecamatan,
+                    'buffer_km' => $bufferKm,
+                    'area_km2' => $blankspot,
+                ]),
+            ]));
+
+            $districtFeatures[$districtId] = $slicedFeatures;
         }
 
-        if (! empty($cityRow?->blankspot_geojson)) {
-            $features[] = [
-                'type' => 'Feature',
-                'geometry' => json_decode((string) $cityRow->blankspot_geojson, true),
-                'properties' => [
-                    'layer' => 'blankspot_zone',
-                    'buffer_km' => $bufferKm,
-                    'area_km2' => $blankspotArea,
-                ],
-            ];
-        }
+        $features = array_values(array_filter([
+            $this->buildCoverageFeature($cityRow?->covered_geojson ?? null, [
+                'layer' => 'covered_zone',
+                'buffer_km' => $bufferKm,
+                'area_km2' => $coveredArea,
+            ]),
+            $this->buildCoverageFeature($cityRow?->blankspot_geojson ?? null, [
+                'layer' => 'blankspot_zone',
+                'buffer_km' => $bufferKm,
+                'area_km2' => $blankspotArea,
+            ]),
+        ]));
 
         return [
             'type' => 'FeatureCollection',
@@ -354,6 +391,36 @@ class SpatialAnalysisService
             ],
             'per_kecamatan' => $perKecamatan,
             'features' => $features,
+            'district_features' => $districtFeatures,
+        ];
+    }
+
+    /**
+     * Decode a PostGIS GeoJSON string and drop empty geometries so Leaflet layers stay valid.
+     *
+     * @param  array<string, mixed>  $properties
+     * @return array<string, mixed>|null
+     */
+    private function buildCoverageFeature(?string $geojson, array $properties): ?array
+    {
+        if (empty($geojson)) {
+            return null;
+        }
+
+        $geometry = json_decode($geojson, true);
+        if (! is_array($geometry)) {
+            return null;
+        }
+
+        $hasGeometry = ! empty($geometry['coordinates']) || ! empty($geometry['geometries']);
+        if (! $hasGeometry) {
+            return null;
+        }
+
+        return [
+            'type' => 'Feature',
+            'geometry' => $geometry,
+            'properties' => $properties,
         ];
     }
 
@@ -500,6 +567,7 @@ class SpatialAnalysisService
     /**
      * Compute WHO / Kemenkes equity ratio analysis (1 Puskesmas : 30,000 inhabitants) per district.
      *
+     * @param  Collection<int, array<string, mixed>>|null  $precomputedPsw
      * @return array{
      *     standard_population_per_facility: int,
      *     city_totals: array{
@@ -524,7 +592,7 @@ class SpatialAnalysisService
      *     }>
      * }
      */
-    public function getEquityAnalysis(?int $kecamatanId = null, ?int $tahun = null): array
+    public function getEquityAnalysis(?int $kecamatanId = null, ?int $tahun = null, ?Collection $precomputedPsw = null): array
     {
         $ratioStandard = max(1, (int) config('sdss.equity.population_per_facility', 30000));
 
@@ -536,8 +604,7 @@ class SpatialAnalysisService
             ->get();
 
         $pswAvgByDistrict = $tahun !== null
-            ? ($this->workloadService ?? app(WorkloadService::class))
-                ->calculatePSWIndex($tahun)
+            ? ($precomputedPsw ?? ($this->workloadService ?? app(WorkloadService::class))->calculatePSWIndex($tahun))
                 ->groupBy('kecamatan_id')
                 ->map(fn (Collection $items): float => round((float) $items->avg('skor_psw'), 2))
             : collect();
@@ -626,9 +693,11 @@ class SpatialAnalysisService
      */
     private function baseFacilityQuery(array $filters): Builder
     {
+        $tahun = ! empty($filters['tahun']) ? (int) $filters['tahun'] : null;
+
         $query = Puskesmas::query()
             ->with(['kecamatan', 'operasional', 'tenagaMedis'])
-            ->withLatestKunjungan();
+            ->withLatestKunjungan($tahun);
 
         if (! empty($filters['kecamatan_id'])) {
             $query->where('puskesmas.kecamatan_id', (int) $filters['kecamatan_id']);
@@ -647,6 +716,31 @@ class SpatialAnalysisService
         }
 
         return $query;
+    }
+
+    /**
+     * Hydrate yearly PSW scores when an explicit year filter is supplied so GeoJSON properties match the requested year.
+     *
+     * @param  Collection<int, Puskesmas>  $facilities
+     * @param  array<string, mixed>  $filters
+     * @return Collection<int, Puskesmas>
+     */
+    private function hydrateYearlyWorkloadScores(Collection $facilities, array $filters): Collection
+    {
+        $tahun = ! empty($filters['tahun']) ? (int) $filters['tahun'] : null;
+        if ($tahun === null || $facilities->isEmpty()) {
+            return $facilities;
+        }
+
+        $pswByFacility = ($this->workloadService ?? app(WorkloadService::class))
+            ->calculatePSWIndex($tahun)
+            ->pluck('skor_psw', 'puskesmas_id');
+
+        return $facilities->each(function (Puskesmas $facility) use ($pswByFacility): void {
+            if ($pswByFacility->has($facility->id)) {
+                $facility->setAttribute('skor_psw', (float) $pswByFacility->get($facility->id));
+            }
+        });
     }
 
     /**

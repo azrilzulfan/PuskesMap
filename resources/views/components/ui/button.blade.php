@@ -8,14 +8,14 @@
 ])
 
 @php
-    $base = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-[6px] px-4 py-2.5 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2 disabled:bg-[var(--border)] disabled:text-[var(--text-muted)] disabled:border-[var(--border)] disabled:cursor-not-allowed';
+    $base = 'inline-flex min-h-11 items-center justify-center gap-2 text-sm transition-colors duration-150 motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2 disabled:bg-[var(--border)] disabled:text-[var(--text-muted)] disabled:border-[var(--border)] disabled:cursor-not-allowed';
 
     $variants = [
-        'primary' => 'bg-[var(--accent)] text-[var(--base)] hover:bg-[var(--accent-hover)]',
-        'secondary' => 'bg-[var(--base)] text-[var(--text)] border border-[var(--border-control)] hover:border-[var(--border-control-hover)] hover:bg-[var(--surface)]',
-        'ghost' => 'bg-transparent text-[var(--accent)] hover:bg-[var(--accent-tint)]',
-        'danger' => 'bg-[var(--error)] text-[var(--base)] hover:bg-[var(--text)]',
-        'link' => 'min-h-11 px-1 py-2.5 bg-transparent text-[var(--accent)] font-medium hover:underline focus-visible:underline',
+        'primary' => 'rounded-full px-5 py-2.5 font-semibold bg-[var(--accent)] text-[var(--base)] shadow-[var(--shadow-soft)] hover:bg-[var(--accent-hover)]',
+        'secondary' => 'rounded-full px-5 py-2.5 font-semibold bg-[var(--base)] text-[var(--text)] border border-[var(--border-control)] hover:border-[var(--border-control-hover)] hover:bg-[var(--surface)]',
+        'ghost' => 'rounded-full px-4 py-2.5 font-semibold bg-transparent text-[var(--accent)] hover:bg-[var(--accent-tint)]',
+        'danger' => 'rounded-full px-5 py-2.5 font-semibold bg-[var(--error)] text-[var(--base)] shadow-[var(--shadow-soft)] hover:bg-[var(--error-hover)]',
+        'link' => 'rounded-[6px] px-0 py-2.5 font-medium bg-transparent text-[var(--accent)] hover:underline focus-visible:underline',
     ];
 
     $classes = $base . ' ' . ($variants[$variant] ?? $variants['primary']);

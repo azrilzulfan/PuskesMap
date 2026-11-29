@@ -9,16 +9,16 @@
 >
     <x-slot:headerActions>
         <a href="{{ route('admin.operasional.edit', $puskesmas) }}"
-           class="inline-flex h-11 items-center rounded-full bg-gradient-to-r from-primary to-primary-dark px-5 text-xs font-extrabold text-white shadow-xs transition hover:opacity-95">
+           class="inline-flex h-11 items-center whitespace-nowrap rounded-full bg-gradient-to-r from-primary to-primary-dark px-5 text-xs font-extrabold text-white shadow-xs transition hover:opacity-95">
             Operasional &amp; Nakes
         </a>
         <a href="{{ route('admin.puskesmas.index') }}"
-           class="inline-flex h-11 items-center rounded-full bg-white px-5 text-xs font-extrabold text-primary-dark shadow-[0_6px_20px_rgba(0,121,121,0.06)] transition hover:bg-surface-mint">
+           class="inline-flex h-11 items-center whitespace-nowrap rounded-full bg-white px-5 text-xs font-extrabold text-primary-dark shadow-[0_6px_20px_rgba(0,121,121,0.06)] transition hover:bg-surface-mint">
             &larr; Kembali ke Daftar
         </a>
     </x-slot:headerActions>
 
-    {{-- Row 1: Bento Input Form + Highlight Card --}}
+    {{-- Baris 1: Form Input & Kartu Ringkasan --}}
     <section class="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <form method="POST" action="{{ route('admin.kunjungan.store', $puskesmas) }}"
               class="lg:col-span-8 flex flex-col justify-between rounded-[24px] bg-white p-6 shadow-[0_8px_24px_rgba(0,121,121,0.05)]">
@@ -29,28 +29,44 @@
                     <div>
                         <label for="bulan" class="block text-xs font-bold text-ink">Bulan (1-12)</label>
                         <input id="bulan" name="bulan" type="number" min="1" max="12" required value="{{ old('bulan', now()->month) }}"
-                               class="mt-1.5 min-h-11 w-full rounded-xl border border-[#7B8A97] bg-input px-3.5 py-2 text-sm text-ink tabular-nums focus:bg-white focus:border-primary">
+                               @error('bulan') aria-invalid="true" aria-describedby="error-bulan" @enderror
+                               class="mt-1.5 min-h-11 w-full rounded-xl border {{ $errors->has('bulan') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input px-3.5 py-2 text-sm text-ink tabular-nums focus:bg-white focus:border-primary">
+                        @error('bulan')
+                            <p id="error-bulan" class="mt-1.5 text-xs font-semibold text-[#B42318]">{{ $message }}</p>
+                        @enderror
                     </div>
                     <div>
                         <label for="tahun" class="block text-xs font-bold text-ink">Tahun</label>
                         <input id="tahun" name="tahun" type="number" min="2020" max="2100" required value="{{ old('tahun', 2025) }}"
-                               class="mt-1.5 min-h-11 w-full rounded-xl border border-[#7B8A97] bg-input px-3.5 py-2 text-sm text-ink tabular-nums focus:bg-white focus:border-primary">
+                               @error('tahun') aria-invalid="true" aria-describedby="error-tahun" @enderror
+                               class="mt-1.5 min-h-11 w-full rounded-xl border {{ $errors->has('tahun') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input px-3.5 py-2 text-sm text-ink tabular-nums focus:bg-white focus:border-primary">
+                        @error('tahun')
+                            <p id="error-tahun" class="mt-1.5 text-xs font-semibold text-[#B42318]">{{ $message }}</p>
+                        @enderror
                     </div>
                     <div>
                         <label for="total_pasien_bulanan" class="block text-xs font-bold text-ink">Total Pasien</label>
                         <input id="total_pasien_bulanan" name="total_pasien_bulanan" type="number" min="0" required value="{{ old('total_pasien_bulanan') }}"
-                               class="mt-1.5 min-h-11 w-full rounded-xl border border-[#7B8A97] bg-input px-3.5 py-2 text-sm text-ink tabular-nums focus:bg-white focus:border-primary">
+                               @error('total_pasien_bulanan') aria-invalid="true" aria-describedby="error-total_pasien_bulanan" @enderror
+                               class="mt-1.5 min-h-11 w-full rounded-xl border {{ $errors->has('total_pasien_bulanan') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input px-3.5 py-2 text-sm text-ink tabular-nums focus:bg-white focus:border-primary">
+                        @error('total_pasien_bulanan')
+                            <p id="error-total_pasien_bulanan" class="mt-1.5 text-xs font-semibold text-[#B42318]">{{ $message }}</p>
+                        @enderror
                     </div>
                     <div>
                         <label for="kapasitas_maksimal_bulanan" class="block text-xs font-bold text-ink">Kapasitas Max</label>
                         <input id="kapasitas_maksimal_bulanan" name="kapasitas_maksimal_bulanan" type="number" min="1" value="{{ old('kapasitas_maksimal_bulanan', $defaultCapacity) }}"
-                               class="mt-1.5 min-h-11 w-full rounded-xl border border-[#7B8A97] bg-input px-3.5 py-2 text-sm text-ink tabular-nums focus:bg-white focus:border-primary">
+                               @error('kapasitas_maksimal_bulanan') aria-invalid="true" aria-describedby="error-kapasitas_maksimal_bulanan" @enderror
+                               class="mt-1.5 min-h-11 w-full rounded-xl border {{ $errors->has('kapasitas_maksimal_bulanan') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input px-3.5 py-2 text-sm text-ink tabular-nums focus:bg-white focus:border-primary">
+                        @error('kapasitas_maksimal_bulanan')
+                            <p id="error-kapasitas_maksimal_bulanan" class="mt-1.5 text-xs font-semibold text-[#B42318]">{{ $message }}</p>
+                        @enderror
                     </div>
                 </div>
             </div>
 
             <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
-                <p id="live-density-preview" class="text-xs font-semibold text-muted tabular-nums"></p>
+                <p id="live-density-preview" aria-live="polite" class="text-xs font-semibold text-muted tabular-nums"></p>
                 <button type="submit"
                         class="min-h-11 w-full sm:w-auto rounded-xl bg-gradient-to-r from-primary to-primary-dark px-6 py-2.5 text-xs font-extrabold text-white shadow-xs transition hover:opacity-95 cursor-pointer">
                     Simpan Kunjungan
@@ -80,7 +96,7 @@
              class="flex items-center justify-between gap-3 rounded-[20px] border-l-4 border-primary bg-white px-5 py-3.5 text-xs font-extrabold text-primary-dark shadow-[0_6px_20px_rgba(0,121,121,0.06)]">
             <span>{{ session('status') }}</span>
             <button type="button" @click="show = false" aria-label="Tutup notifikasi"
-                    class="flex size-6 items-center justify-center rounded-full text-muted hover:bg-surface-mint hover:text-ink cursor-pointer">&times;</button>
+                    class="flex size-11 -mr-2 items-center justify-center rounded-full text-muted hover:bg-surface-mint hover:text-ink cursor-pointer">&times;</button>
         </div>
     @endif
 
@@ -94,7 +110,7 @@
         </div>
     @endif
 
-    {{-- Row 2: Tabel Riwayat Kunjungan --}}
+    {{-- Baris 2: Tabel Riwayat Kunjungan --}}
     <section class="overflow-hidden rounded-[24px] bg-white shadow-[0_8px_24px_rgba(0,121,121,0.05)]">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-primary/10 text-left text-xs">
@@ -116,8 +132,8 @@
                             $density = $record->status_kepadatan->value;
                             $densityTone = match ($density) {
                                 'Padat' => 'text-accent-strong font-extrabold',
-                                'Sedang' => 'text-primary-dark font-bold',
-                                default => 'text-muted font-semibold',
+                                'Sedang' => 'text-accent font-bold',
+                                default => 'text-primary-dark font-semibold',
                             };
                         @endphp
                         <tr class="hover:bg-surface-mint/35 transition-colors">
@@ -142,29 +158,4 @@
             {{ $records->links() }}
         </div>
     </section>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const totalInput = document.getElementById('total_pasien_bulanan');
-            const capInput = document.getElementById('kapasitas_maksimal_bulanan');
-            const preview = document.getElementById('live-density-preview');
-            if (!totalInput || !capInput || !preview) { return; }
-
-            function updateDensity() {
-                const total = Number(totalInput.value || 0);
-                const cap = Number(capInput.value || 0);
-                if (!totalInput.value || cap <= 0) {
-                    preview.textContent = '';
-                    return;
-                }
-                const rawPct = (total / cap) * 100;
-                const pct = rawPct.toFixed(1);
-                const status = rawPct > 85 ? 'Padat' : (rawPct >= 60 ? 'Sedang' : 'Rendah');
-                preview.textContent = 'Pratinjau keramaian: ' + pct + '% (' + status + ')';
-            }
-
-            totalInput.addEventListener('input', updateDensity);
-            capInput.addEventListener('input', updateDensity);
-        });
-    </script>
 </x-dashboard-shell>

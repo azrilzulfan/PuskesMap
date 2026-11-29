@@ -76,6 +76,7 @@ class PuskesmasController extends Controller
         return view('admin.puskesmas.create', [
             'districts' => Kecamatan::query()->orderBy('nama_kecamatan')->get(),
             'categories' => ServiceCategory::cases(),
+            'districtBoundaries' => $this->spatialAnalysis->getDistrictBoundaries(),
         ]);
     }
 
@@ -107,7 +108,7 @@ class PuskesmasController extends Controller
                 'jam_buka' => $validated['jam_buka'] ?? '07:30:00',
                 'jam_tutup' => $validated['jam_tutup'] ?? '14:00:00',
                 'kontak_darurat' => $validated['kontak_darurat'] ?? null,
-                'rawat_inap' => (bool) ($validated['rawat_inap'] ?? false),
+                'rawat_inap' => false,
             ]);
 
             TenagaMedis::create([
@@ -145,6 +146,7 @@ class PuskesmasController extends Controller
             'puskesmas' => $puskesmas,
             'districts' => Kecamatan::query()->orderBy('nama_kecamatan')->get(),
             'categories' => ServiceCategory::cases(),
+            'districtBoundaries' => $this->spatialAnalysis->getDistrictBoundaries(),
         ]);
     }
 

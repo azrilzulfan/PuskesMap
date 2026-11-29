@@ -19,7 +19,6 @@ class StorePuskesmasRequest extends FormRequest
     {
         $this->merge([
             'status_igd_24jam' => $this->boolean('status_igd_24jam'),
-            'rawat_inap' => $this->boolean('rawat_inap'),
         ]);
     }
 
@@ -43,7 +42,6 @@ class StorePuskesmasRequest extends FormRequest
             'jam_buka' => ['nullable', 'date_format:H:i,H:i:s'],
             'jam_tutup' => ['nullable', 'date_format:H:i,H:i:s'],
             'kontak_darurat' => ['nullable', 'string', 'max:50'],
-            'rawat_inap' => ['boolean'],
         ];
     }
 

@@ -8,6 +8,7 @@ use App\Models\Puskesmas;
 use App\Models\TenagaMedis;
 use App\Models\User;
 use App\Services\SpatialAnalysisService;
+use App\Services\WorkloadService;
 use Illuminate\Support\Facades\Cache;
 
 test('public geojson api lists and filters puskesmas with related records', function () {
@@ -71,12 +72,14 @@ test('public geojson api lists and filters puskesmas with related records', func
 
     $filteredResponse->assertOk()
         ->assertJsonPath('count', 1)
-        ->assertJsonPath('features.0.properties.nama_puskesmas', 'Puskesmas Bogor Tengah');
+        ->assertJsonPath('features.0.properties.nama_puskesmas', 'Puskesmas Bogor Tengah')
+        ->assertJsonMissingPath('features.0.properties.rawat_inap');
 
     $this->getJson(route('api.v1.puskesmas.show', ['puskesmas' => $igdFacility->id]))
         ->assertOk()
         ->assertJsonPath('data.nama_puskesmas', 'Puskesmas Bogor Tengah')
-        ->assertJsonPath('data.operasional.status_igd_24jam', true);
+        ->assertJsonPath('data.operasional.status_igd_24jam', true)
+        ->assertJsonMissingPath('data.operasional.rawat_inap');
 
     $this->getJson(route('api.v1.puskesmas.show', ['puskesmas' => 999999]))
         ->assertNotFound();
@@ -187,6 +190,7 @@ test('recommendation endpoint enforces kota bogor polygon boundary and computes 
 
     $validResponse->assertOk()
         ->assertJsonPath('scenario', 'darurat')
+        ->assertJsonPath('total_evaluated', 1)
         ->assertJsonPath('recommendations.0.rank', 1)
         ->assertJsonPath('recommendations.0.facility.nama_puskesmas', 'Puskesmas Darurat Utama');
 
@@ -289,4 +293,123 @@ test('public facility detail endpoint returns latest 12 months visit history ord
         ->assertJsonPath('data.riwayat_kunjungan.0.bulan', 1)
         ->assertJsonPath('data.riwayat_kunjungan.11.bulan', 12)
         ->assertJsonPath('data.kunjungan_terbaru.bulan', 12);
+});
+
+test('nearest and radius endpoints respect tahun parameter for visits and psw scores', function () {
+    $kecamatan = Kecamatan::factory()->withPolygon()->create();
+
+    $facilityA = Puskesmas::factory()->create([
+        'kecamatan_id' => $kecamatan->id,
+        'kode_puskesmas' => 'P32718801',
+        'nama_puskesmas' => 'Puskesmas Tahun Dekat A',
+        'x_long' => 106.7955,
+        'y_lat' => -6.5955,
+        'jumlah_posyandu' => 20,
+        'jumlah_sekolah' => 20,
+    ]);
+    Operasional::factory()->create(['puskesmas_id' => $facilityA->id]);
+    TenagaMedis::factory()->create(['puskesmas_id' => $facilityA->id]);
+
+    $facilityB = Puskesmas::factory()->create([
+        'kecamatan_id' => $kecamatan->id,
+        'kode_puskesmas' => 'P32718802',
+        'nama_puskesmas' => 'Puskesmas Tahun Dekat B',
+        'x_long' => 106.7970,
+        'y_lat' => -6.5970,
+        'jumlah_posyandu' => 20,
+        'jumlah_sekolah' => 20,
+    ]);
+    Operasional::factory()->create(['puskesmas_id' => $facilityB->id]);
+    TenagaMedis::factory()->create(['puskesmas_id' => $facilityB->id]);
+
+    KunjunganPasien::factory()->create([
+        'puskesmas_id' => $facilityA->id,
+        'tahun' => 2025,
+        'bulan' => 1,
+        'total_pasien_bulanan' => 850,
+    ]);
+    KunjunganPasien::factory()->create([
+        'puskesmas_id' => $facilityB->id,
+        'tahun' => 2025,
+        'bulan' => 1,
+        'total_pasien_bulanan' => 100,
+    ]);
+    KunjunganPasien::factory()->create([
+        'puskesmas_id' => $facilityA->id,
+        'tahun' => 2026,
+        'bulan' => 1,
+        'total_pasien_bulanan' => 100,
+    ]);
+    KunjunganPasien::factory()->create([
+        'puskesmas_id' => $facilityB->id,
+        'tahun' => 2026,
+        'bulan' => 1,
+        'total_pasien_bulanan' => 850,
+    ]);
+
+    // Simpan skor PSW berbasis tahun 2026 di DB untuk memastikan filter tahun tetap menghitung ulang dinamis.
+    app(WorkloadService::class)->recalculateAndPersistScores(2026);
+
+    $nearest2025 = $this->getJson(route('api.v1.puskesmas.nearest', [
+        'lat' => -6.5950,
+        'lng' => 106.7950,
+        'limit' => 2,
+        'tahun' => 2025,
+    ]))->assertOk()
+        ->assertJsonPath('count', 2);
+
+    $nearestFeatures2025 = collect($nearest2025->json('features'))->keyBy('properties.kode_puskesmas');
+
+    expect((int) $nearestFeatures2025['P32718801']['properties']['total_pasien_bulanan'])->toBe(850)
+        ->and($nearestFeatures2025['P32718801']['properties']['status_kepadatan'])->toBe('Padat')
+        ->and((float) $nearestFeatures2025['P32718801']['properties']['skor_psw'])->toBe(0.2)
+        ->and((float) $nearestFeatures2025['P32718802']['properties']['skor_psw'])->toBe(0.0);
+
+    $nearest2026 = $this->getJson(route('api.v1.puskesmas.nearest', [
+        'lat' => -6.5950,
+        'lng' => 106.7950,
+        'limit' => 2,
+        'tahun' => 2026,
+    ]))->assertOk()
+        ->assertJsonPath('count', 2);
+
+    $nearestFeatures2026 = collect($nearest2026->json('features'))->keyBy('properties.kode_puskesmas');
+
+    expect((int) $nearestFeatures2026['P32718801']['properties']['total_pasien_bulanan'])->toBe(100)
+        ->and($nearestFeatures2026['P32718801']['properties']['status_kepadatan'])->toBe('Rendah')
+        ->and((float) $nearestFeatures2026['P32718801']['properties']['skor_psw'])->toBe(0.0)
+        ->and((float) $nearestFeatures2026['P32718802']['properties']['skor_psw'])->toBe(0.2);
+
+    $radius2025 = $this->getJson(route('api.v1.puskesmas.radius', [
+        'lat' => -6.5950,
+        'lng' => 106.7950,
+        'radius' => 3000,
+        'tahun' => 2025,
+    ]))->assertOk()
+        ->assertJsonPath('count', 2);
+
+    $radiusFeatures2025 = collect($radius2025->json('features'))->keyBy('properties.kode_puskesmas');
+
+    expect((int) $radiusFeatures2025['P32718801']['properties']['total_pasien_bulanan'])->toBe(850)
+        ->and($radiusFeatures2025['P32718801']['properties']['status_kepadatan'])->toBe('Padat')
+        ->and((float) $radiusFeatures2025['P32718801']['properties']['skor_psw'])->toBe(0.2)
+        ->and((int) $radiusFeatures2025['P32718802']['properties']['total_pasien_bulanan'])->toBe(100)
+        ->and($radiusFeatures2025['P32718802']['properties']['status_kepadatan'])->toBe('Rendah')
+        ->and((float) $radiusFeatures2025['P32718802']['properties']['skor_psw'])->toBe(0.0);
+
+    $this->getJson(route('api.v1.puskesmas.nearest', [
+        'lat' => -6.5950,
+        'lng' => 106.7950,
+        'limit' => 2,
+        'tahun' => 1999,
+    ]))->assertUnprocessable()
+        ->assertJsonValidationErrors('tahun');
+
+    $this->getJson(route('api.v1.puskesmas.radius', [
+        'lat' => -6.5950,
+        'lng' => 106.7950,
+        'radius' => 3000,
+        'tahun' => 1999,
+    ]))->assertUnprocessable()
+        ->assertJsonValidationErrors('tahun');
 });

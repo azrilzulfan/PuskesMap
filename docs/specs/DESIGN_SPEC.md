@@ -8,45 +8,48 @@ File ini adalah cetak biru tampilan (UI) dan pengalaman pengguna (UX) yang menje
 ## Metadata
 
 - Nama Produk: PuskesMap — Sistem Pendukung Keputusan Spasial (WebGIS) Puskesmas Kota Bogor
-- Status Spec: Disetujui & Disinkronkan ke Rute Repo (`T-01` -> `T-02`)
-- Terakhir diperbarui: 2026-11-23
+- Status Spec: Disetujui & Disinkronkan ke Implementasi (`[T-03C-Polish]`–`[T-03D-TrackBack]`, menunggu `[T-03E]`)
+- Terakhir diperbarui: 2026-11-28
 - File Bahan / Referensi:
-  - [`UI_RULES.md`](./UI_RULES.md) (Aturan Wajib Tingkat 1A, 1B, 2, dan 3)
+  - [`UI_RULES.md`](./UI_RULES.md) (Standar Wajib WCAG 2.2 & Kebebasan Visual Anti-Slop)
   - [`Logo.jpeg`](./Logo.jpeg) (Identitas Visual Resmi PuskesMap)
   - Referensi Pola UX WebGIS Pemerintahan: **OneMap Singapore (`https://www.onemap.gov.sg/`)**
 
 ---
 
-## 1. Karakter Visual, Palet Warna ([`Logo.jpeg`](./Logo.jpeg)) & Pengecualian [`UI_RULES.md`](./UI_RULES.md)
+## 1. Karakter Visual, Palet Warna ([`Logo.jpeg`](./Logo.jpeg)) & Prinsip [`UI_RULES.md`](./UI_RULES.md)
 
-- **Kesan Visual (Mood):** Modern, berwibawa sebagai sistem informasi kesehatan pemerintah daerah, bersih, dan mengutamakan kejelasan informasi peta (*Map-First Minimalist* ala OneMap Singapore). Hierarki dibangun dari tipografi, jarak, dan kontras tanpa dekorasi berlebihan.
-- **Mode Tampilan:** **Hanya Mode Terang (*Light Mode*)** sesuai Tingkat 1B [`UI_RULES.md`](./UI_RULES.md#L34).
-- **Sistem Variabel CSS (Diturunkan Langsung dari Piksel [`Logo.jpeg`](./Logo.jpeg) & Teruji WCAG 2.2):**
-  Warna palang medis tengah pada [`Logo.jpeg`](./Logo.jpeg) (**`#0A6663` — *Deep Medical Teal***) ditetapkan sebagai warna aksen utama (`--accent`) karena memiliki rasio kontras **`6,79 : 1`** terhadap latar putih (`#FFFFFF`), sementara warna biru sayap kanan (`#067DCF`) dan hijau sayap kiri (`#157347` / `#16A34A`) dialokasikan untuk elemen semantik dan layer kanvas GIS:
+- **Kesan Visual (Mood):** *Civic-Health Soft Bento + OneMap Precision* — ramah bagi warga dari Beranda (`/`), Peta OneMap (`/peta`), dan Profil (`/puskesmas/{kode}`), sekaligus mempertahankan tampilan Bento asimetris `HEAD` yang bergradasi halus pada Dasbor Internal (`/analitik*` & `/admin/*`).
+- **Mode Tampilan:** **Hanya Mode Terang (*Light Mode*)** sesuai [`UI_RULES.md`](./UI_RULES.md#L31).
+- **Sistem Variabel CSS (Diturunkan Langsung dari Piksel [`Logo.jpeg`](./Logo.jpeg) & Diselaraskan dengan Aksen Tim):**
+  Warna palang medis tengah pada [`Logo.jpeg`](./Logo.jpeg) (**`#0A6663` — *Deep Medical Teal***) ditetapkan sebagai warna aksen utama (`--accent`, rasio kontras **`6,79 : 1`**), didampingi soft mint `--accent-tint` (`#E8F4F2`, selaras `#E8F4F2` Landing Page) serta aksen sekunder hangat terkendali `--warm` (`#B54708`, kontras `5,43 : 1` pada `--base` dan `4,96 : 1` pada `--warm-tint`, turunan aman dari `--color-accent: #E37434` Landing Page).
 
 ```css
 :root {
   color-scheme: light;
 
-  /* 1. Palet Utama Antarmuka (Patuh Aturan 3 Warna Utama UI_RULES.md) */
+  /* 1. Palet Utama SDSS & OneMap (Teal + Soft Mint + Warm Terracotta) */
   --base: #FFFFFF;
-  --surface: #F4F7F6;                /* Abu-hijau sangat tipis senada logo untuk pembeda region */
+  --surface: #F4F7F6;                /* Latar lembut senada logo & Landing Page */
   --text: #111C24;                   /* Kontras 17.28:1 pada base, 16.03:1 pada surface */
   --text-muted: #4E5D6C;             /* Kontras 6.76:1 pada base, 6.27:1 pada surface */
-  --border: #E1E7EC;                 /* 1px solid khusus pemisah baris tabel data */
+  --border: #E1E7EC;                 /* 1px solid halus untuk kartu bento & baris tabel */
   --border-control: #7B8A97;         /* 1px solid border input/select (kontras 3.54:1 >= 3:1) */
   --border-control-hover: #5C6B78;   /* Kontras 5.48:1 saat hover */
   --accent: #0A6663;                 /* Deep Medical Teal dari palang tengah Logo.jpeg (6.79:1) */
-  --accent-hover: #074E4C;           /* Kontras 9.53:1 saat tombol utama di-hover/aktif */
-  --accent-tint: #EAF4F3;            /* Latar solid kartu/baris Puskesmas yang sedang terpilih */
+  --accent-hover: #074E4C;           /* Kontras 9.53:1 saat hover/aktif */
+  --accent-tint: #E8F4F2;            /* Soft Mint senada Landing Page & kartu terpilih */
+  --warm: #B54708;                   /* Warm Terracotta/Amber turunan #E37434 (5.43:1 base, 4.96:1 warm-tint) */
+  --warm-tint: #FEF3E6;              /* Soft Peach/Amber highlight */
 
-  /* 2. Warna Status Semantik (Wajib Disertai Teks Label) */
+  /* 2. Warna Status Semantik & Elevasi Halus (Wajib Disertai Teks Label) */
   --error: #B42318;                  /* Kontras 6.57:1 — Pesan error, aksi hapus, & penanda UGD 24 Jam */
   --success: #157347;                /* Kontras 5.87:1 — Status Buka & SDM Lengkap (turunan sayap kiri) */
   --warning: #B54708;                /* Kontras 5.43:1 — Kepadatan Sedang & peringatan rasio */
-  --shadow: 0 4px 16px rgba(20, 23, 31, 0.12); /* Satu-satunya rgba untuk panel/modal melayang */
+  --shadow-soft: 0 8px 24px rgba(10, 102, 99, 0.06); /* Elevasi halus kartu bento & pill nav */
+  --shadow: 0 12px 32px rgba(20, 23, 31, 0.12);      /* Elevasi drawer, floating card, & modal */
 
-  /* 3. Token Khusus Visualisasi Peta & Grafik GIS (Pengecualian Spesifik Tingkat 1B) */
+  /* 3. Token Khusus Visualisasi Peta & Grafik GIS */
   --gis-user-pin: #067DCF;           /* Ocean Blue dari sayap kanan Logo.jpeg untuk GPS & garis radius */
   --gis-psw-high: #DC2626;           /* Spektrum PSW Tinggi (>= 0.70) sesuai 05_hitung_psw.sql */
   --gis-psw-ideal: #16A34A;          /* Spektrum PSW Ideal (0.40 - <0.70) sesuai 05_hitung_psw.sql */
@@ -54,20 +57,18 @@ File ini adalah cetak biru tampilan (UI) dan pengalaman pengguna (UX) yang menje
 }
 ```
 
-- **Daftar Pengecualian Eksplisit Tingkat 1B [`UI_RULES.md`](./UI_RULES.md#L14) (Khusus Elemen Geospasial & Identitas):**
-  Sesuai prosedur resmi pada baris 14 [`UI_RULES.md`](./UI_RULES.md#L14), pengecualian Tingkat 1B diberikan secara terbatas **hanya** pada 5 elemen spesifik berikut (seluruh elemen tabel, form, navigasi, dan teks lainnya tetap tunduk 100% pada [`UI_RULES.md`](./UI_RULES.md)):
-  1. **Transparansi Layer Peta (`fillOpacity` pada Kanvas Leaflet):** Diizinkan khusus untuk poligon `kecamatan`, `jangkauan_jalan`, dan lingkaran buffer `radius` (`fillOpacity: 0.20` s/d `0.45`) agar jaringan jalan dan label wilayah pada basemap di bawahnya tetap terbaca.
-  2. **Palet Warna Tematik GIS (`--gis-*`):** Diizinkan khusus untuk mewarnai poligon spektrum PSW (`#DC2626` Tinggi, `#16A34A` Ideal, `#2563EB` Rendah sesuai [`05_hitung_psw.sql`](../sql/05_hitung_psw.sql#L19)), 5 kelas zona `jangkauan_jalan`, serta grafik analitik `Chart.js`, dan selalu didampingi label teks pada legenda/tabel.
-  3. **Penanda Semantik Medis (`--error: #B42318` pada Pin/Badge `UGD 24 Jam` & `--success: #157347` pada Badge `Buka` / `SDM Lengkap`):** Diizinkan khusus pada pin peta Puskesmas UGD 24 Jam dan lencana (*badge*) status layanan/ketenagaan yang wajib selalu menyertakan label teks eksplisit.
-  4. **Ikon Fungsional dari Pustaka Resmi `Lucide Icons` pada Kontrol Peta & Pin Faskes:** Diizinkan khusus pada *toolbar* peta kanan (`layers`, `locate-fixed`, `plus`, `minus`), tombol pencarian/reset, serta pin lokasi Puskesmas (`L.divIcon` berbasis SVG resmi Lucide).
-  5. **Aset [`Logo.jpeg`](./Logo.jpeg):** Diizinkan menampilkan berkas logo asli proyek tanpa mengubah gradasi internal di dalam gambar logo tersebut.
+- **Aturan Harmonisasi Visual & Anti-Slop ([`UI_RULES.md`](./UI_RULES.md)):**
+  Seluruh standar aksesibilitas **Bagian 1 (`Standar Wajib: WCAG 2.2`)** wajib dipatuhi (`>= 44px` target sentuh kontrol utama, `>= 4.5:1` kontras teks, focus outline `2px`, label permanen, keyboard nav, `Escape`/focus-return). Di sisi estetika (**Bagian 2 `UI_RULES.md`**):
+  1. **Fleksibilitas Bento Internal vs OneMap `/peta`:** `/peta`, `/login`, dan `/puskesmas/{kode}` memakai komponen `<x-ui.*>` dan kartu `rounded-[20px]` + pill kapsul (`--accent: #0A6663` / `--warm: #B54708` / `--shadow-soft`). Sementara `dashboard-shell.blade.php` (`#eef3f2`, rail kapsul `w-[68px]`, `1440px`), `/analitik*`, dan `/admin/*` menggunakan Bento `HEAD` (`8b4ce95`) yang mengizinkan kartu *borderless soft-shadow* (`rounded-[22px]`/`rounded-[24px]`), gradien teal halus (`from-primary to-primary-dark`), `backdrop-blur` pada kapsul mengambang, dan banner `border-l-4`.
+  2. **Transparansi Layer & Palet Tematik GIS (`fillOpacity` & `--gis-*`):** Diizinkan khusus poligon `kecamatan`, `jangkauan_jalan`, buffer `radius` (`0.20`–`0.45`), spektrum PSW, serta grafik `Chart.js` dengan label teks eksplisit.
+  3. **Ikon `Lucide Icons` & SVG Ringkas + Kebersihan UI:** Komponen `<x-ui.*>`, `/peta`, dan `/login` memakai `Lucide Icons`, sedangkan Bento `HEAD` memakai ikon garis seragam dan *sparkline* terukur. Dilarang memakai emoji, gambar karangan AI, atau menaruh catatan teknis/metodologi mentah ke UI.
 
 ---
 
 ## 2. Tipografi & Hierarki Teks
 
-- **Jenis Huruf (Font):** Satu keluarga huruf *sans-serif* bersih **`Plus Jakarta Sans`** atau **`Inter`** dengan *fallback* font sistem (`system-ui, -apple-system, sans-serif`).
-- **Skala Ukuran & Bobot (Menggunakan `rem` sesuai Tingkat 1A):**
+- **Jenis Huruf (Font):** Satu keluarga huruf *sans-serif* bersih **`Plus Jakarta Sans`** dengan *fallback* font sistem (`system-ui, -apple-system, sans-serif`).
+- **Skala Ukuran & Bobot (Menggunakan `rem` sesuai Bagian 1 `UI_RULES.md`):**
   - Judul Utama (`h1` / Nama Halaman): `1.75rem` (`28px`), bobot `600`, `line-height: 1.25`, `text-wrap: balance`.
   - Subjudul Bagian / Judul Panel (`h2`): `1.25rem` (`20px`), bobot `600`, `line-height: 1.3`.
   - Teks Isi & Input Form: `1rem` (`16px`), bobot `400` (atau `500` untuk label), `line-height: 1.5`, `text-wrap: pretty`.
@@ -82,10 +83,10 @@ File ini adalah cetak biru tampilan (UI) dan pengalaman pengguna (UX) yang menje
 ### Prinsip Tata Letak & Navigasi
 - **Peta Utama (*Map-First Full-Viewport Canvas*):**
   - Kanvas peta menempati **100% tinggi dan lebar layar (`100dvh x 100vw`)** tanpa terpotong *header* atau *footer* besar.
-  - **Satu Panel Apung Kiri Kontekstual (*Single Contextual Left Drawer* ala OneMap):** Berukuran lebar `380px–420px` di desktop (`border-radius: 12px`, `box-shadow: var(--shadow)`, latar `--base`) yang dapat disembunyikan/dibuka (*collapse/expand*). Di layar smartphone (`< 768px`), panel ini otomatis bertransformasi menjadi *bottom sheet* yang nyaman digeser dengan ibu jari.
-  - **Responsivitas & Aksesibilitas Viewport (`NFR-02` & Tingkat 1A [`UI_RULES.md`](./UI_RULES.md#L28-L29)):** Tata letak wajib proporsional dan nyaman digunakan mulai dari lebar layar `320px`/`360px` hingga `1920px`, tetap terpakai pada perbesaran browser (*zoom*) `200%` tanpa *scroll* horizontal pada konten utama, serta wajib menghormati `@media (prefers-reduced-motion: reduce)`.
+  - **Satu Panel Apung Kiri Kontekstual (*Single Contextual Left Drawer* ala OneMap):** Berukuran lebar `380px–420px` di desktop (`border-radius: 20px`, `box-shadow: var(--shadow)`, latar `--base`) yang dapat disembunyikan/dibuka (*collapse/expand*). Di layar smartphone (`< 768px`), panel ini otomatis bertransformasi menjadi *bottom sheet* yang nyaman digeser dengan ibu jari.
+  - **Responsivitas & Aksesibilitas Viewport (`NFR-02` & [`UI_RULES.md`](./UI_RULES.md#L22-L23)):** Tata letak wajib proporsional dan nyaman digunakan mulai dari lebar layar `320px`/`360px` hingga `1920px`, tetap terpakai pada perbesaran browser (*zoom*) `200%` tanpa *scroll* horizontal pada konten utama, serta wajib menghormati `@media (prefers-reduced-motion: reduce)`.
   - **Tombol Apung `Reset Filter / Bersihkan Pin`:** Muncul di sebelah kanan atas panel kiri saat filter atau radius aktif agar pengguna dapat mengembalikan peta ke kondisi awal dalam 1 klik.
-  - ***Toolbar* Peta Kanan (Gaya OneMap):** Dikelompokkan secara vertikal di tepi kanan peta untuk: (a) Pemilih *Basemap* (**`OSM Standar`** vs **`Grey Lite / CartoDB Positron`**) & *Toggle Layer GIS*, (b) Tombol **Lokasi Saya (GPS)**, serta (c) Kontrol **Zoom `+` / `-`**.
+  - ***Toolbar* Peta Kanan (Gaya OneMap):** Dikelompokkan secara vertikal di tepi kanan peta untuk: (a) Pemilih *Basemap* (**`OSM Standar`** vs **`Grey Lite` (grayscale `.basemap-grey-tiles` tanpa API key)**) & *Toggle Layer GIS*, (b) Tombol **Lokasi Saya (GPS)**, serta (c) Kontrol **Zoom `+` / `-`**.
 
 ### Daftar 5 Layar / Mode Utama (*Key Screens*)
 1. **Layar 1 — Peta Eksplorasi & Filter Publik (`/peta` — Mode *Eksplorasi*):**
@@ -98,8 +99,8 @@ File ini adalah cetak biru tampilan (UI) dan pengalaman pengguna (UX) yang menje
 3. **Layar 3 — Dasbor Analitik Kewilayahan & Peta Internal Dinkes (`/analitik` & `/analitik/peta` — Role `pemerintah` & `admin`):**
    - Menyediakan kontrol layer analitik Dinkes di halaman dasbor (`/analitik`) maupun peta interaktif internal + simulator MAUT Pemda (`/analitik/peta`), meliputi Peta Choropleth Rasio Kecamatan `1:30.000` (`FR-10`), Spektrum PSW (`FR-24`), 37 Zona Jangkauan Jalan & 941 Ruas Jalan Utama (`FR-23`), serta Buffer Cakupan Layanan `1,5 km` atau `3,0 km` beserta luas *blank spot* dalam $\text{km}^2$ (`FR-09`).
    - Menampilkan kartu ringkasan statistik fasilitas kota (`FR-11`), tabel peringkat 25 Puskesmas berdasarkan `skor_psw`, grafik perbandingan `Chart.js`, dan tombol aksi **"Unduh CSV"** serta **"Unduh PDF"** (`FR-21`).
-   - *(Catatan Status Tim: Eksplorasi tampilan bento internal via `dashboard-shell.blade.php` & `analytics/map.blade.php` diselaraskan oleh Team Lead menuju acuan `UI_RULES.md` `#0A6663` & `Lucide Icons` pada fase akhir `[T-03]`.)*
-4. **Layar 4 — Halaman Detail Profil Puskesmas (`/puskesmas/{kode_puskesmas}` — *Aktif Fungsional; Polish UI Akhir `[T-03]`*):**
+   - *(Catatan Status Tim: Setelah penyelarasan awal, fase `[T-03D-TrackBack]` memulihkan visual `dashboard-shell.blade.php`, `/analitik`, `/analitik/peta`, dan `/admin/*` ke gaya Bento asli `HEAD` (`8b4ce95`) di bawah aturan [`UI_RULES.md`](./UI_RULES.md) yang dilonggarkan sambil mempertahankan penuh modul Vite, filter `?tahun=`, validasi `@error`, & `<x-ui.confirm-modal />`.)*
+4. **Layar 4 — Halaman Detail Profil Puskesmas (`/puskesmas/{kode_puskesmas}` — *Aktif Fungsional; Diperbarui pada `[T-03C-Polish]`*):**
    - Menampilkan informasi lengkap Puskesmas: status layanan saat ini (Buka/Tutup WIB & UGD 24 Jam), alamat, koordinat, nomor telepon/WhatsApp resmi, tautan eksternal aktif `https://dinkes.kotabogor.go.id/<slug>` (`FR-13`), beban binaan UKM (Posyandu & Sekolah 2025 — `FR-02`), matriks ketersediaan 9 profesi Nakes beserta persentase pemenuhannya (`FR-12`), serta indikator estimasi keramaian & grafik tren kunjungan pasien baru 12 bulan (`Chart.js` — `FR-22`).
 5. **Layar 5 — Halaman Login & Dashboard Manajemen Data Master (`/login` & `/admin/*` — Role `admin`):**
    - Form login bersih (`max-width: 400px`, dukungan penuh *password manager* & tombol *Tampilkan Sandi* — `FR-14`, `FR-15`).
@@ -112,11 +113,11 @@ File ini adalah cetak biru tampilan (UI) dan pengalaman pengguna (UX) yang menje
 - **Wajib Menggunakan Komponen & Ikon Buatan Manusia:**
   - **Dilarang** membuat gambar ilustrasi/stiker atau menggambar path SVG kustom karangan AI.
   - Seluruh ikon wajib diambil dari pustaka resmi **`Lucide Icons`** (`mallardduck/blade-lucide-icons` / `lucide`), dengan ukuran konsisten (`16px` atau `20px`) dan ketebalan garis seragam (`stroke-width: 1.75`).
-  - Komponen interaktif dibangun dari pola komponen HTML/Tailwind teruji (**Preline UI / Flowbite** + **Alpine.js**) yang dirapikan ke dalam *Laravel Blade Components* di `resources/views/components/ui/` (`<x-ui.button>`, `<x-ui.input>`, `<x-ui.select>`, `<x-ui.badge>`, `<x-ui.drawer>`, `<x-ui.modal>`).
-- **Ukuran Target Sentuh, Sudut, & Jarak (Sesuai [`UI_RULES.md`](./UI_RULES.md#L23-L63)):**
-  - Tinggi minimal seluruh tombol, input, dan select adalah **`44px`** (`min-h-11`), dengan jarak antar target klik minimal **`8px`**.
-  - *Border radius* konsisten: **`6px`** untuk kontrol (tombol, input, select, badge) dan **`12px`** untuk elemen melayang (*drawer*, modal, popup peta).
-  - Ritme jarak form: label permanen ke input **`8px`**, jarak antar field **`24px`**, input terakhir ke tombol simpan **`32px`**, dan jarak antar bagian besar **`48px`** (tanpa garis `<hr>` dekoratif).
+  - Komponen interaktif dibangun dari pola HTML/Tailwind teruji dan dirapikan ke dalam 7 *Laravel Blade Components* di `resources/views/components/ui/` (`<x-ui.button>`, `<x-ui.input>`, `<x-ui.select>`, `<x-ui.badge>`, `<x-ui.drawer>`, `<x-ui.modal>`, dan `<x-ui.confirm-modal>`).
+- **Ukuran Target Sentuh, Sudut, & Jarak (Sesuai [`UI_RULES.md`](./UI_RULES.md#L17-L51)):**
+  - Tinggi minimal kontrol utama adalah **`44px`** (`min-h-11`), dengan jarak antar target klik yang memadai.
+  - *Border radius* terpadu: **`rounded-full`** untuk tombol aksi pill/chip/search bar, **`12px`** (`rounded-xl` di `body.sdss-shell`) untuk input form & kontrol admin, serta **`20px`–`24px`** (`20px` di `/peta` & `/login`, `22px`–`24px` di Bento `HEAD`).
+  - Ritme jarak form: label permanen ke input **`8px`**, jarak antar field **`20px–24px`**, input terakhir ke tombol simpan **`32px`**, dan jarak antar bagian besar **`40px–48px`** (tanpa garis `<hr>` dekoratif).
 
 ---
 

@@ -34,7 +34,6 @@ class PuskesmasGeoJsonResource extends JsonResource
             'nama_kecamatan' => $kecamatan?->nama_kecamatan,
             'kategori_layanan' => $this->kategori_layanan->value,
             'status_igd_24jam' => (bool) ($operasional?->status_igd_24jam ?? false),
-            'rawat_inap' => (bool) ($operasional?->rawat_inap ?? false),
             'jam_buka' => $operasional?->jam_buka,
             'jam_tutup' => $operasional?->jam_tutup,
             'durasi_jam' => $operasional?->durationHours(),

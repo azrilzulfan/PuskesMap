@@ -135,6 +135,12 @@ class UserController extends Controller
             ]);
         }
 
+        if (! $user->is_active) {
+            return redirect()
+                ->route('admin.users.index')
+                ->with('status', "Akun pengguna {$user->name} sudah berstatus nonaktif.");
+        }
+
         DB::transaction(function () use ($user, $actor, $request): void {
             $user->update(['is_active' => false]);
 

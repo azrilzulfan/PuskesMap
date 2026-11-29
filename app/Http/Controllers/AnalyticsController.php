@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Kecamatan;
+use App\Models\KunjunganPasien;
 use App\Models\Puskesmas;
 use App\Services\ReportExportService;
 use App\Services\SpatialAnalysisService;
@@ -36,8 +37,9 @@ class AnalyticsController extends Controller
             : null;
         $coverage = $this->spatialAnalysis->calculateServiceArea($bufferKm);
         $coverageScope = $this->spatialAnalysis->summarizeCoverageScope($coverage, $kecamatanId, $selectedDistrictName);
-        $equity = $this->spatialAnalysis->getEquityAnalysis($kecamatanId, $tahun);
-        $workload = $this->workloadService->getWorkloadDistribution($kecamatanId, $tahun);
+        $pswRows = $this->workloadService->calculatePSWIndex($tahun);
+        $equity = $this->spatialAnalysis->getEquityAnalysis($kecamatanId, $tahun, $pswRows);
+        $workload = $this->workloadService->getWorkloadDistribution($kecamatanId, $tahun, $pswRows);
         $roadAccess = $this->spatialAnalysis->analyzeRoadAccessibility($kecamatanId);
 
         $pswByFacility = collect($workload['features'] ?? [])
@@ -82,6 +84,7 @@ class AnalyticsController extends Controller
             'selectedKecamatanId' => $kecamatanId,
             'bufferKm' => $bufferKm,
             'tahun' => $tahun,
+            'availableYears' => $this->availableYears($tahun),
             'coverage' => $coverage,
             'coverageScope' => $coverageScope,
             'equity' => $equity,
@@ -104,14 +107,16 @@ class AnalyticsController extends Controller
             : null;
         $coverage = $this->spatialAnalysis->calculateServiceArea($bufferKm);
         $coverageScope = $this->spatialAnalysis->summarizeCoverageScope($coverage, $kecamatanId, $selectedDistrictName);
-        $equity = $this->spatialAnalysis->getEquityAnalysis($kecamatanId, $tahun);
-        $workload = $this->workloadService->getWorkloadDistribution($kecamatanId, $tahun);
+        $pswRows = $this->workloadService->calculatePSWIndex($tahun);
+        $equity = $this->spatialAnalysis->getEquityAnalysis($kecamatanId, $tahun, $pswRows);
+        $workload = $this->workloadService->getWorkloadDistribution($kecamatanId, $tahun, $pswRows);
 
         return view('analytics.map', [
             'districts' => $districts,
             'selectedKecamatanId' => $kecamatanId,
             'bufferKm' => $bufferKm,
             'tahun' => $tahun,
+            'availableYears' => $this->availableYears($tahun),
             'coverage' => $coverage,
             'coverageScope' => $coverageScope,
             'equity' => $equity,
@@ -161,5 +166,22 @@ class AnalyticsController extends Controller
             'buffer_km' => isset($validated['buffer_km']) ? (float) $validated['buffer_km'] : 1.5,
             'tahun' => isset($validated['tahun']) ? (int) $validated['tahun'] : 2025,
         ];
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function availableYears(int $selectedYear): array
+    {
+        return KunjunganPasien::query()
+            ->distinct()
+            ->orderByDesc('tahun')
+            ->pluck('tahun')
+            ->map(fn (mixed $year): int => (int) $year)
+            ->merge([2025, 2026, $selectedYear])
+            ->unique()
+            ->sortDesc()
+            ->values()
+            ->all();
     }
 }

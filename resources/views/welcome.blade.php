@@ -359,7 +359,7 @@
                     <x-bogor-map :puskesmas="$puskesmas" class="mx-auto w-full max-w-[460px] sm:max-w-[510px]" />
 
                     <span class="mt-1 lg:hidden inline-flex items-center gap-1.5 rounded-full bg-surface-mint px-3.5 py-1 text-[11px] font-bold text-primary-dark">
-                        <span>👆</span>
+                        <x-lucide-pointer class="size-3.5 shrink-0" aria-hidden="true" />
                         <span>Ketuk kecamatan di peta untuk info faskes</span>
                     </span>
 
@@ -523,10 +523,6 @@
                                                         <span class="size-1.5 rounded-full bg-rose-500 animate-pulse"></span>
                                                         IGD 24J
                                                     </span>
-                                                @elseif ($item['inap'])
-                                                    <span class="inline-flex items-center shrink-0 rounded-full bg-teal-50 px-2 py-0.5 text-[10.5px] font-bold text-primary border border-primary/20">
-                                                        Rawat Inap
-                                                    </span>
                                                 @else
                                                     <span class="inline-flex items-center shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-semibold text-slate-600">
                                                         Rawat Jalan
@@ -550,7 +546,7 @@
                                                     <div class="text-[10px] font-medium text-slate-400 mt-0.5">9 Nakes</div>
                                                 </div>
                                                 <div class="px-1.5 text-left">
-                                                    <div class="text-[13px] font-bold text-slate-900 leading-tight truncate">{{ $item['inap'] ? 'Inap' : 'Jalan' }}</div>
+                                                    <div class="text-[13px] font-bold text-slate-900 leading-tight truncate">Jalan</div>
                                                     <div class="text-[10px] font-medium text-slate-400 mt-0.5">Layanan</div>
                                                 </div>
                                                 <div class="pl-1.5 text-left">
@@ -669,9 +665,9 @@
                 </div>
 
                 {{-- Tombol Fullscreen / Buka Dashboard di Kanan Atas Peta (Desktop) --}}
-                <a href="{{ route('peta') }}" title="Buka Dashboard Peta Penuh"
+                <a href="{{ route('peta') }}" title="Buka Dashboard Peta Penuh" aria-label="Buka Dashboard Peta Penuh"
                    class="hidden sm:flex absolute right-5 top-5 z-20 size-10 items-center justify-center rounded-xl bg-white text-ink shadow-float border border-gray-100 hover:bg-primary hover:text-white transition-colors">
-                    <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15"/></svg>
+                    <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15"/></svg>
                 </a>
 
                 {{-- Pill Badge Bawah Tengah ("Klik pin puskesmas di peta") --}}

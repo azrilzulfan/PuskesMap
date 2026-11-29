@@ -1,47 +1,14 @@
-<laravel-boost-guidelines>
-# Laravel Application
+# Panduan Agen AI — PuskesMap
 
-This repository contains a Laravel application. Complete the following setup before working on the user's request.
+Repositori Laravel ini adalah bagian dari workspace **PuskesMap** (`../`).
 
-## Prerequisites
+Sebelum melakukan perubahan kode apa pun, patuhi secara berurutan:
+1. [`../AGENTS.md`](../AGENTS.md) — SOP kerja 4 langkah, klasifikasi task, dan standar penulisan kode.
+2. [`../PROJECT_STATE.md`](../PROJECT_STATE.md) — Status task fokus aktif per anggota tim.
+3. [`../TASK_LIST.md`](../TASK_LIST.md) — Rencana task aktif & acceptance criteria.
+4. [`./docs/TEAM_GUIDE.md`](./docs/TEAM_GUIDE.md) — Pembagian area tim dan kontrak data 2025–2026.
+5. [`./docs/specs/TECH_SPEC.md`](./docs/specs/TECH_SPEC.md) & [`./docs/specs/UI_RULES.md`](./docs/specs/UI_RULES.md) — Spesifikasi teknis & aturan UI.
 
-Verify that PHP and Composer are available:
-
-```sh
-php -v
-composer -V
-```
-
-If either command is unavailable, detect the user's operating system and install the prerequisites with the appropriate command:
-
-macOS:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/mac/8.5)"
-```
-
-Windows PowerShell:
-
-```powershell
-Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://php.new/install/windows/8.5'))
-```
-
-Linux:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/linux/8.5)"
-```
-
-After installation, ask the user to restart their terminal. If the agent needs the restarted shell to continue, ask the user to reopen their terminal and rerun their original prompt.
-
-## Agent Setup
-
-Install Laravel Boost from the application root before making application changes:
-
-```sh
-composer require laravel/boost --dev
-php artisan boost:install
-```
-
-Boost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.
-</laravel-boost-guidelines>
+Catatan lingkungan lokal:
+- Di Windows PowerShell, gunakan `npm.cmd` (bukan `npm`).
+- Pengujian Pest (`php artisan test`) terisolasi ke database PostgreSQL/PostGIS lokal `puskesmap_test` lewat `.env.testing` (jangan ubah `phpunit.xml`).

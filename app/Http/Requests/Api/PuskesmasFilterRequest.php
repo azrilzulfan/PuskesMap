@@ -31,6 +31,7 @@ class PuskesmasFilterRequest extends FormRequest
             'igd_24jam' => ['nullable', 'boolean'],
             'jam_operasional' => ['nullable', 'string', 'in:buka_sekarang,pagi,siang'],
             'kelengkapan_nakes' => ['nullable', 'string', 'in:Lengkap,Kurang Lengkap'],
+            'tahun' => ['nullable', 'integer', 'min:2020', 'max:2100'],
         ];
     }
 }

@@ -5,7 +5,7 @@
 :root {
   color-scheme: light;
 
-  /* 1. Palet Utama Antarmuka SDSS (DESIGN_SPEC.md & UI_RULES.md) */
+  /* Palet Utama Antarmuka SDSS */
   --base: #FFFFFF;
   --surface: #F4F7F6;
   --text: #111C24;
@@ -15,16 +15,20 @@
   --border-control-hover: #5C6B78;
   --accent: #0A6663;
   --accent-hover: #074E4C;
-  --accent-tint: #EAF4F3;
+  --accent-tint: #E8F4F2;
+  --warm: #B54708;
+  --warm-tint: #FEF3E6;
 
   /* 2. Warna Status Semantik (Solid, Tanpa Opacity/RGBA) */
   --error: #B42318;
+  --error-hover: #911B13;
   --error-tint: #FDECEC;
   --success: #157347;
   --success-tint: #EAF5EF;
   --warning: #B54708;
   --warning-tint: #FEF3E6;
-  --shadow: 0 4px 16px rgba(20, 23, 31, 0.12);
+  --shadow-soft: 0 8px 24px rgba(10, 102, 99, 0.06);
+  --shadow: 0 12px 32px rgba(20, 23, 31, 0.12);
 
   /* 3. Token Khusus Visualisasi Peta & Grafik GIS */
   --gis-user-pin: #067DCF;
@@ -92,8 +96,9 @@
     outline-offset: 2px;
   }
 
-  /* Aturan Dasar Khusus Antarmuka SDSS (UI_RULES.md & DESIGN_SPEC.md) */
+  /* Dasar Antarmuka SDSS */
   body.sdss-shell {
+    --radius-xl: 0.75rem;
     color: var(--text);
     background-color: var(--base);
     font-size: 1rem;

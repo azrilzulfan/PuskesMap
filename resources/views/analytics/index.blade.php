@@ -20,8 +20,8 @@
         <a href="{{ route('analitik.export.csv', ['kecamatan_id' => $selectedKecamatanId, 'buffer_km' => $bufferKm, 'tahun' => $tahun]) }}"
            title="Unduh Laporan CSV"
            aria-label="Unduh CSV"
-           class="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-white px-4 text-xs font-bold text-primary-dark shadow-[0_6px_20px_rgba(0,121,121,0.06)] transition hover:bg-surface-mint">
-            <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+           class="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-4 text-xs font-bold text-primary-dark shadow-[0_6px_20px_rgba(0,121,121,0.06)] transition hover:bg-surface-mint">
+            <svg class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
             </svg>
             <span class="hidden sm:inline">CSV</span>
@@ -29,8 +29,8 @@
         <a href="{{ route('analitik.export.pdf', ['kecamatan_id' => $selectedKecamatanId, 'buffer_km' => $bufferKm, 'tahun' => $tahun]) }}"
            title="Unduh Laporan PDF"
            aria-label="Unduh PDF"
-           class="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-white px-4 text-xs font-bold text-accent-strong shadow-[0_6px_20px_rgba(0,121,121,0.06)] transition hover:bg-card-peach/40">
-            <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+           class="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-4 text-xs font-bold text-accent-strong shadow-[0_6px_20px_rgba(0,121,121,0.06)] transition hover:bg-card-peach/40">
+            <svg class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
             </svg>
             <span class="hidden sm:inline">PDF</span>
@@ -47,9 +47,9 @@
         </div>
     @endif
 
-    {{-- Row 1: 4 Compact Metric Cards (Kartu ke-4 Teal Gradient Highlight persis referensi) --}}
+    {{-- Baris 1: 4 Kartu Metrik Ringkas --}}
     <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {{-- Card 1: Cakupan Buffer + Mini Bar Sparkline --}}
+        {{-- Cakupan Buffer --}}
         <article class="flex items-center justify-between gap-3 rounded-[22px] bg-white p-5 shadow-[0_8px_24px_rgba(0,121,121,0.05)]">
             <div>
                 <p class="text-xs font-semibold text-muted">Terlayani ({{ $bufferKm }} km)</p>
@@ -64,7 +64,7 @@
             </div>
         </article>
 
-        {{-- Card 2: Total Puskesmas + Soft Mint Circle + Smooth Curve --}}
+        {{-- Total Puskesmas --}}
         <article class="flex items-center justify-between gap-3 rounded-[22px] bg-white p-5 shadow-[0_8px_24px_rgba(0,121,121,0.05)]">
             <div class="flex items-center gap-3.5">
                 <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-mint text-primary-dark" aria-hidden="true">
@@ -84,7 +84,7 @@
             </svg>
         </article>
 
-        {{-- Card 3: Area Blankspot + Soft Peach Circle --}}
+        {{-- Area Blankspot --}}
         <article class="flex items-center gap-3.5 rounded-[22px] bg-white p-5 shadow-[0_8px_24px_rgba(0,121,121,0.05)]">
             <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-card-peach/65 text-accent-strong" aria-hidden="true">
                 <svg class="size-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -98,7 +98,7 @@
             </div>
         </article>
 
-        {{-- Card 4: Highlighted Teal Gradient Card (PSW-Index) --}}
+        {{-- Rata-rata PSW --}}
         <article class="flex items-center justify-between gap-3 rounded-[22px] bg-gradient-to-br from-[#138282] via-primary to-primary-dark p-5 text-white shadow-[0_14px_30px_rgba(0,121,121,0.22)]">
             <div>
                 <p class="text-xs font-semibold text-white/80">Rata-rata PSW</p>
@@ -110,9 +110,9 @@
         </article>
     </section>
 
-    {{-- Row 2: 3-Column Asymmetric Bento Mosaic (6 + 3 + 3) --}}
+    {{-- Baris 2: Grid Bento Asimetris 6 + 3 + 3 --}}
     <section class="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {{-- Left Wide Card (6 cols): Ekuitas & Cakupan + 2 Inner Cards + Smooth Area Chart --}}
+        {{-- Kartu Kiri (6 kolom): Ekuitas & Cakupan --}}
         <article class="lg:col-span-6 flex flex-col justify-between rounded-[24px] bg-white p-6 shadow-[0_8px_24px_rgba(0,121,121,0.05)]">
             <div>
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -126,7 +126,6 @@
                     <span class="text-xs font-semibold text-muted">Buffer {{ $bufferKm }} km &middot; {{ $tahun }}</span>
                 </div>
 
-                {{-- 2 Elevated Inner Sub-Cards (persis gaya Balance sub-cards) --}}
                 <div class="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                     <div class="rounded-2xl bg-[#f7fbfa] p-4 shadow-[0_4px_14px_rgba(0,121,121,0.05)]">
                         <p class="text-[11px] font-semibold text-muted">Wilayah Terlayani</p>
@@ -151,7 +150,7 @@
             </div>
         </article>
 
-        {{-- Middle Card (3 cols): Semi-Circle Gauge (persis gaya Earnings 80%) --}}
+        {{-- Kartu Tengah (3 kolom): Gauge Cakupan --}}
         <article class="lg:col-span-3 flex flex-col justify-between rounded-[24px] bg-white p-6 shadow-[0_8px_24px_rgba(0,121,121,0.05)]">
             <div>
                 <h2 class="text-base font-extrabold text-ink">Cakupan {{ $coverageScope['scope_label'] ?? 'Kota' }}</h2>
@@ -173,7 +172,7 @@
             </div>
         </article>
 
-        {{-- Right Card (3 cols): Profile & 3-Stat PSW Summary (persis gaya Profile card) --}}
+        {{-- Kartu Kanan (3 kolom): Profil & Ringkasan Spektrum PSW --}}
         <article class="lg:col-span-3 flex flex-col items-center justify-between rounded-[24px] bg-white p-6 text-center shadow-[0_8px_24px_rgba(0,121,121,0.05)]">
             <div class="flex flex-col items-center pt-1">
                 <div class="flex size-16 items-center justify-center rounded-full bg-surface-mint p-3 ring-4 ring-surface-mint/60">
@@ -200,21 +199,21 @@
         </article>
     </section>
 
-    {{-- Row 3: 3-Column Bottom Bento Mosaic (6 + 3 + 3) --}}
+    {{-- Baris 3: Grid Bento Bawah 6 + 3 + 3 --}}
     <section class="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {{-- Left Wide Split Card (6 cols): Filter & Visual Layered Cards --}}
+        {{-- Kartu Kiri (6 kolom): Filter & Ringkasan Dataset --}}
         <article class="lg:col-span-6 grid grid-cols-1 items-center gap-6 rounded-[24px] bg-white p-6 shadow-[0_8px_24px_rgba(0,121,121,0.05)] sm:grid-cols-12">
             <form method="GET" action="{{ route('analitik.index') }}" class="sm:col-span-7 space-y-3">
                 <h2 class="text-base font-extrabold leading-snug text-ink">Filter Analisis &amp; Laporan</h2>
                 <p class="text-xs leading-relaxed text-muted">
-                    Pilih kecamatan atau radius buffer untuk memfokuskan metrik ekuitas, cakupan, dan ekspor CSV/PDF.
+                    Pilih kecamatan, radius buffer, atau tahun kunjungan untuk memfokuskan metrik ekuitas, cakupan, dan ekspor CSV/PDF.
                 </p>
 
-                <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                     <div>
                         <label for="kecamatan_id" class="block text-[11px] font-bold text-primary-dark">Kecamatan</label>
                         <select id="kecamatan_id" name="kecamatan_id"
-                                class="mt-1 min-h-10 w-full rounded-xl border border-[#7B8A97] bg-input px-3 py-1.5 text-xs font-medium text-ink focus:bg-white focus:border-primary">
+                                class="mt-1 min-h-11 w-full rounded-xl border border-[#7B8A97] bg-input px-3 py-1.5 text-xs font-medium text-ink focus:bg-white focus:border-primary">
                             <option value="">Seluruh Kota Bogor</option>
                             @foreach ($districts as $district)
                                 <option value="{{ $district->id }}" @selected($selectedKecamatanId === $district->id)>
@@ -226,37 +225,45 @@
                     <div>
                         <label for="buffer_km" class="block text-[11px] font-bold text-primary-dark">Radius Buffer</label>
                         <select id="buffer_km" name="buffer_km"
-                                class="mt-1 min-h-10 w-full rounded-xl border border-[#7B8A97] bg-input px-3 py-1.5 text-xs font-medium text-ink focus:bg-white focus:border-primary">
+                                class="mt-1 min-h-11 w-full rounded-xl border border-[#7B8A97] bg-input px-3 py-1.5 text-xs font-medium text-ink focus:bg-white focus:border-primary">
                             <option value="1.5" @selected(abs($bufferKm - 1.5) < 0.01)>1.5 km (Dekat)</option>
                             <option value="3.0" @selected(abs($bufferKm - 3.0) < 0.01)>3.0 km (Kota)</option>
                         </select>
                     </div>
+                    <div>
+                        <label for="tahun" class="block text-[11px] font-bold text-primary-dark">Tahun</label>
+                        <select id="tahun" name="tahun"
+                                class="mt-1 min-h-11 w-full rounded-xl border border-[#7B8A97] bg-input px-3 py-1.5 text-xs font-medium text-ink focus:bg-white focus:border-primary">
+                            @foreach ($availableYears as $yearOption)
+                                <option value="{{ $yearOption }}" @selected((int) $tahun === (int) $yearOption)>{{ $yearOption }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                 </div>
-                <input type="hidden" name="tahun" value="{{ $tahun }}">
 
                 <div class="flex flex-wrap items-center gap-2 pt-1">
                     <button type="submit"
-                            class="inline-flex min-h-10 items-center justify-center rounded-xl bg-gradient-to-r from-primary to-primary-dark px-5 py-2 text-xs font-extrabold text-white shadow-xs transition hover:opacity-95 cursor-pointer">
+                            class="inline-flex min-h-11 items-center justify-center rounded-xl bg-gradient-to-r from-primary to-primary-dark px-5 py-2 text-xs font-extrabold text-white shadow-xs transition hover:opacity-95 cursor-pointer">
                         Terapkan Filter
                     </button>
                     @if ($hasActiveFilters)
                         <a href="{{ route('analitik.index') }}"
-                           class="inline-flex min-h-10 items-center justify-center rounded-xl border border-primary/20 bg-white px-4 py-2 text-xs font-bold text-ink transition hover:bg-surface-mint">
+                           class="inline-flex min-h-11 items-center justify-center rounded-xl border border-primary/20 bg-white px-4 py-2 text-xs font-bold text-ink transition hover:bg-surface-mint">
                             Reset
                         </a>
                     @endif
                     <a href="{{ route('analitik.export.pdf', ['kecamatan_id' => $selectedKecamatanId, 'buffer_km' => $bufferKm, 'tahun' => $tahun]) }}"
-                       class="inline-flex min-h-10 items-center justify-center rounded-xl bg-accent px-4 py-2 text-xs font-extrabold text-white transition hover:bg-accent-strong">
+                       class="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 py-2 text-xs font-extrabold text-white transition hover:bg-accent-strong">
                         Unduh PDF
                     </a>
                     <a href="{{ route('analitik.export.csv', ['kecamatan_id' => $selectedKecamatanId, 'buffer_km' => $bufferKm, 'tahun' => $tahun]) }}"
-                       class="inline-flex min-h-10 items-center justify-center rounded-xl bg-surface-mint px-4 py-2 text-xs font-extrabold text-primary-dark transition hover:bg-card-mint">
+                       class="inline-flex min-h-11 items-center justify-center rounded-xl bg-surface-mint px-4 py-2 text-xs font-extrabold text-primary-dark transition hover:bg-card-mint">
                         Unduh CSV
                     </a>
                 </div>
             </form>
 
-            {{-- Stacked Layered Cards Visual (persis kartu miring di referensi, memakai warna welcome) --}}
+            {{-- Ilustrasi Tumpukan Kartu Wilayah --}}
             <div class="sm:col-span-5 relative flex h-44 items-center justify-center overflow-hidden rounded-2xl bg-surface-mint/60 p-4" aria-hidden="true">
                 <div class="relative w-full max-w-[180px] h-28">
                     <div class="absolute inset-0 -rotate-12 translate-y-2 rounded-2xl bg-surface-sky p-3 shadow-sm">
@@ -280,7 +287,7 @@
             </div>
         </article>
 
-        {{-- Middle Card (3 cols): Zona Akses Jalan (persis gaya "Your Transfers" vertical bar list) --}}
+        {{-- Kartu Tengah (3 kolom): Zona Akses Jalan --}}
         <article class="lg:col-span-3 flex flex-col justify-between rounded-[24px] bg-white p-6 shadow-[0_8px_24px_rgba(0,121,121,0.05)]">
             <h2 class="text-base font-extrabold text-ink">Zona Akses Jalan</h2>
 
@@ -301,7 +308,7 @@
             </ul>
         </article>
 
-        {{-- Right Card (3 cols): CTA Peta WebGIS (persis gaya "Keep you safe!" security card) --}}
+        {{-- Kartu Kanan (3 kolom): Tautan ke Peta Spasial Internal --}}
         <article class="lg:col-span-3 flex flex-col items-center justify-between rounded-[24px] bg-white p-6 text-center shadow-[0_8px_24px_rgba(0,121,121,0.05)]">
             <span class="mt-1 flex size-14 items-center justify-center rounded-full bg-surface-mint text-primary-dark" aria-hidden="true">
                 <svg class="size-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -316,13 +323,13 @@
             </div>
 
             <a href="{{ route('analitik.peta', ['kecamatan_id' => $selectedKecamatanId, 'buffer_km' => $bufferKm, 'tahun' => $tahun]) }}"
-               class="mt-4 inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-gradient-to-r from-primary to-primary-dark px-5 py-2.5 text-xs font-extrabold text-white shadow-xs transition hover:opacity-95">
+               class="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-gradient-to-r from-primary to-primary-dark px-5 py-2.5 text-xs font-extrabold text-white shadow-xs transition hover:opacity-95">
                 Buka Peta Internal
             </a>
         </article>
     </section>
 
-    {{-- Row 4: Tabel Analisis Ekuitas & Cakupan Per Kecamatan --}}
+    {{-- Baris 4: Tabel Analisis Ekuitas & Cakupan Per Kecamatan --}}
     <section class="overflow-hidden rounded-[24px] bg-white shadow-[0_8px_24px_rgba(0,121,121,0.05)]">
         <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-primary/10 px-6 py-4">
             <div>
@@ -385,7 +392,7 @@
         </div>
     </section>
 
-    {{-- Row 5: Tabel Peringkat PSW-Index Puskesmas --}}
+    {{-- Baris 5: Tabel Peringkat PSW-Index Puskesmas --}}
     <section id="tabel-psw" class="overflow-hidden rounded-[24px] bg-white shadow-[0_8px_24px_rgba(0,121,121,0.05)]">
         <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-primary/10 px-6 py-4">
             <div>
@@ -454,91 +461,11 @@
         </div>
     </section>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            if (!window.Chart) { return; }
-
-            const equityDistricts = @json($equity['districts'] ?? []);
-            const coveragePct = @json($coveragePct);
-
-            const areaCanvas = document.getElementById('equityAreaChart');
-            if (areaCanvas && equityDistricts.length > 0) {
-                const ctx = areaCanvas.getContext('2d');
-                const grad = ctx.createLinearGradient(0, 0, 0, 170);
-                grad.addColorStop(0, 'rgba(0, 121, 121, 0.20)');
-                grad.addColorStop(1, 'rgba(0, 121, 121, 0.01)');
-
-                new window.Chart(areaCanvas, {
-                    type: 'line',
-                    data: {
-                        labels: equityDistricts.map((d) => d.nama_kecamatan.replace('Bogor ', '')),
-                        datasets: [
-                            {
-                                label: 'Puskesmas Eksisting',
-                                data: equityDistricts.map((d) => d.puskesmas_count),
-                                borderColor: '#007979',
-                                backgroundColor: grad,
-                                borderWidth: 2.5,
-                                tension: 0.42,
-                                fill: true,
-                                pointRadius: 3.5,
-                                pointBackgroundColor: '#007979',
-                            },
-                            {
-                                label: 'Target Ideal (1:30.000)',
-                                data: equityDistricts.map((d) => d.target_count),
-                                borderColor: '#e37434',
-                                borderDash: [5, 4],
-                                borderWidth: 2,
-                                tension: 0.42,
-                                fill: false,
-                                pointRadius: 3,
-                                pointBackgroundColor: '#e37434',
-                            },
-                        ],
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
-                        },
-                        scales: {
-                            x: { grid: { display: false }, ticks: { font: { size: 11 } } },
-                            y: { beginAtZero: true, grid: { color: '#eef3f2' }, ticks: { precision: 0, font: { size: 11 } } },
-                        },
-                    },
-                });
-            }
-
-            const gaugeCanvas = document.getElementById('coverageGaugeChart');
-            if (gaugeCanvas) {
-                const clamped = Math.min(100, Math.max(0, coveragePct));
-                new window.Chart(gaugeCanvas, {
-                    type: 'doughnut',
-                    data: {
-                        labels: ['Terlayani', 'Blankspot'],
-                        datasets: [{
-                            data: [clamped, Math.max(0, 100 - clamped)],
-                            backgroundColor: ['#007979', '#e8f4f2'],
-                            borderWidth: 0,
-                            borderRadius: 6,
-                        }],
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        rotation: -90,
-                        circumference: 180,
-                        cutout: '76%',
-                        plugins: {
-                            legend: { display: false },
-                            tooltip: { enabled: true },
-                        },
-                    },
-                });
-            }
-        });
-    </script>
+    @php
+        $chartsPayload = [
+            'districts' => $equity['districts'] ?? [],
+            'coveragePct' => (float) $coveragePct,
+        ];
+    @endphp
+    <script id="analytics-charts-data" type="application/json">@json($chartsPayload)</script>
 </x-dashboard-shell>

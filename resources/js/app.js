@@ -1,14 +1,128 @@
-import './reveal.js';
-import Alpine from 'alpinejs';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
-import Chart from 'chart.js/auto';
-import { initLandingPage } from './landing/landing-page.js';
-import { initPuskesMapSDSS } from './map/sdss-map.js';
+let leafletPromise = null;
 
-window.L = L;
+/**
+ * Muat Leaflet dan stylesheet-nya sekali secara dinamis lalu beri tahu skrip inline yang menunggu window.L.
+ *
+ * @returns {Promise<any>}
+ */
+async function loadLeaflet() {
+    if (!leafletPromise) {
+        leafletPromise = Promise.all([
+            import('leaflet'),
+            import('leaflet/dist/leaflet.css'),
+        ]).then(([leafletModule]) => {
+            const L = leafletModule.default ?? leafletModule;
+            window.L = L;
+            window.dispatchEvent(new CustomEvent('puskesmap:leaflet-ready', { detail: { L } }));
+            return L;
+        });
+    }
 
-function initVisitTrendChart() {
+    return leafletPromise;
+}
+
+async function bootRevealIfNeeded() {
+    if (!document.querySelector('[data-reveal], [data-reveal-stagger], #beranda')) {
+        return;
+    }
+
+    await import('./reveal.js');
+}
+
+async function bootLandingIfNeeded() {
+    const hasLandingMap = Boolean(document.getElementById('landing-leaflet-map'));
+    const isLandingPage = Boolean(
+        hasLandingMap
+        || document.getElementById('main-navbar')
+        || document.getElementById('landing-puskesmas-data')
+    );
+    if (!isLandingPage) {
+        return;
+    }
+
+    if (hasLandingMap) {
+        const [, { initLandingPage }] = await Promise.all([
+            loadLeaflet(),
+            import('./landing/landing-page.js'),
+        ]);
+        initLandingPage();
+        return;
+    }
+
+    const { initLandingPage } = await import('./landing/landing-page.js');
+    initLandingPage();
+}
+
+async function bootAlpineIfNeeded() {
+    if (
+        document.body?.dataset?.alpine === 'bundled'
+        && !window.Alpine
+        && document.querySelector('[x-data]')
+    ) {
+        const { default: Alpine } = await import('alpinejs');
+        window.Alpine = Alpine;
+        Alpine.start();
+    }
+}
+
+async function bootSdssMapIfNeeded() {
+    if (!document.getElementById('leaflet-map')) {
+        return;
+    }
+
+    const [, { initPuskesMapSDSS }] = await Promise.all([
+        loadLeaflet(),
+        import('./map/sdss-map.js'),
+    ]);
+
+    initPuskesMapSDSS();
+}
+
+async function bootAnalyticsChartsIfNeeded() {
+    if (!document.getElementById('analytics-charts-data')) {
+        return;
+    }
+
+    const { initAnalyticsCharts } = await import('./analytics/analytics-charts.js');
+    initAnalyticsCharts();
+}
+
+async function bootAnalyticsMapIfNeeded() {
+    if (!document.getElementById('internal-leaflet-map')) {
+        return;
+    }
+
+    const [, { initAnalyticsMap }] = await Promise.all([
+        loadLeaflet(),
+        import('./analytics/analytics-map.js'),
+    ]);
+
+    initAnalyticsMap();
+}
+
+async function bootAdminCoordPickerIfNeeded() {
+    if (!document.getElementById('admin-coord-map')) {
+        return;
+    }
+
+    const [, { initAdminCoordPicker }] = await Promise.all([
+        loadLeaflet(),
+        import('./admin/coord-picker.js'),
+    ]);
+
+    initAdminCoordPicker();
+}
+
+async function bootAdminFormsIfNeeded() {
+    if (!document.getElementById('live-nakes-summary') && !document.getElementById('live-density-preview')) {
+        return;
+    }
+
+    const { initAdminForms } = await import('./admin/admin-forms.js');
+    initAdminForms();
+}
+
+async function bootVisitTrendChartIfNeeded() {
     const canvas = document.getElementById('visitTrendChart');
     const dataEl = document.getElementById('visit-trend-data');
     if (!canvas || !dataEl) {
@@ -16,8 +130,14 @@ function initVisitTrendChart() {
     }
 
     try {
+        const { default: Chart } = await import('chart.js/auto');
         const series = JSON.parse(dataEl.textContent || '{}');
         const capacity = Number(series.capacity ?? 850);
+        const styles = getComputedStyle(document.documentElement);
+        const accentColor = styles.getPropertyValue('--accent').trim() || '#0A6663';
+        const accentTint = styles.getPropertyValue('--accent-tint').trim() || '#EAF4F3';
+        const warningColor = styles.getPropertyValue('--warning').trim() || '#B54708';
+
         new Chart(canvas, {
             type: 'line',
             data: {
@@ -26,18 +146,18 @@ function initVisitTrendChart() {
                     {
                         label: 'Kunjungan Pasien Bulanan',
                         data: series.values || [],
-                        borderColor: '#0A6663',
-                        backgroundColor: 'rgba(10, 102, 99, 0.12)',
+                        borderColor: accentColor,
+                        backgroundColor: accentTint,
                         borderWidth: 2.5,
                         tension: 0.3,
                         fill: true,
                         pointRadius: 3.5,
-                        pointBackgroundColor: '#0A6663',
+                        pointBackgroundColor: accentColor,
                     },
                     {
                         label: `Kapasitas Acuan (${capacity}/bln)`,
                         data: (series.labels || []).map(() => capacity),
-                        borderColor: '#B54708',
+                        borderColor: warningColor,
                         borderDash: [5, 5],
                         borderWidth: 1.5,
                         fill: false,
@@ -62,20 +182,19 @@ function initVisitTrendChart() {
 }
 
 function bootstrapPuskesMap() {
-    initLandingPage();
-
-    // Jalankan Alpine.js hasil bundle Vite hanya pada layout SDSS yang tidak memakai CDN
-    if (document.body?.dataset?.alpine === 'bundled' && !window.Alpine) {
-        window.Alpine = Alpine;
-        Alpine.start();
-    }
-
-    const leafletContainer = document.getElementById('leaflet-map');
-    if (leafletContainer) {
-        initPuskesMapSDSS();
-    }
-
-    initVisitTrendChart();
+    Promise.all([
+        bootRevealIfNeeded(),
+        bootLandingIfNeeded(),
+        bootAlpineIfNeeded(),
+        bootSdssMapIfNeeded(),
+        bootAnalyticsChartsIfNeeded(),
+        bootAnalyticsMapIfNeeded(),
+        bootAdminCoordPickerIfNeeded(),
+        bootAdminFormsIfNeeded(),
+        bootVisitTrendChartIfNeeded(),
+    ]).catch((error) => {
+        console.error('Gagal menginisialisasi modul PuskesMap:', error);
+    });
 }
 
 if (document.readyState === 'loading') {

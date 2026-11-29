@@ -18,10 +18,12 @@ class AnalysisController extends Controller
 
     public function coverage(CoverageAnalysisRequest $request): JsonResponse
     {
-        $bufferKm = (float) ($request->validated('buffer_km') ?? 1.5);
+        $validated = $request->validated();
+        $bufferKm = (float) ($validated['buffer_km'] ?? 1.5);
+        $kecamatanId = isset($validated['kecamatan_id']) ? (int) $validated['kecamatan_id'] : null;
 
         return response()->json(
-            $this->spatialAnalysis->calculateServiceArea($bufferKm),
+            $this->spatialAnalysis->calculateServiceArea($bufferKm, $kecamatanId),
         );
     }
 

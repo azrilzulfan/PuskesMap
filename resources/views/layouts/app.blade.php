@@ -1,5 +1,6 @@
 @props([
     'title' => 'PuskesMap - Sistem Pendukung Keputusan Spasial Kota Bogor',
+    'bodyBg' => 'bg-[var(--base)]',
     'bodyClass' => '',
 ])
 
@@ -15,7 +16,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     {{ $head ?? '' }}
 </head>
-<body data-alpine="bundled" class="sdss-shell min-h-dvh bg-[var(--base)] text-[var(--text)] antialiased overflow-x-hidden {{ $bodyClass }}">
+<body data-alpine="bundled" class="sdss-shell min-h-dvh {{ $bodyBg }} text-[var(--text)] antialiased overflow-x-clip {{ $bodyClass }}">
     {{ $slot }}
 </body>
 </html>

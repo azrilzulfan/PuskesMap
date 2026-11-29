@@ -71,6 +71,7 @@ test('dinkes dashboard and analysis apis return postgis coverage, equity, worklo
     $coverageResponse->assertOk()
         ->assertJsonPath('type', 'FeatureCollection')
         ->assertJsonPath('buffer_km', 1.5)
+        ->assertJsonMissingPath('district_features')
         ->assertJsonStructure([
             'summary' => ['luas_kota_km2', 'luas_terlayani_km2', 'blankspot_km2', 'persentase_terlayani', 'persentase_blankspot'],
             'per_kecamatan',
@@ -133,8 +134,12 @@ test('dinkes can export analytical reports as utf8 csv and pdf', function () {
     $csvBody = $csvResponse->streamedContent();
     expect(str_starts_with($csvBody, "\xEF\xBB\xBF"))->toBeTrue();
     expect($csvBody)->toContain('Kode Puskesmas')
+        ->toContain('Tahun Kunjungan')
         ->toContain('Puskesmas Tanah Sareal')
-        ->toContain('Tanah Sareal');
+        ->toContain('Tanah Sareal')
+        ->toContain('RINGKASAN EKUITAS & CAKUPAN PER KECAMATAN')
+        ->toContain('RINGKASAN ZONA AKSESIBILITAS JALAN')
+        ->toContain('CATATAN METODOLOGI & TRANSPARANSI DATA');
 
     $pdfResponse = $this->actingAs($dinkes)
         ->get(route('analitik.export.pdf', ['buffer_km' => 3.0, 'tahun' => 2025]));
@@ -337,14 +342,22 @@ test('analytics index, internal map, pdf view, rbac, and spatial cache invalidat
     $this->actingAs($dinkes)
         ->get('/analitik/peta?kecamatan_id='.$kecamatanCentral->id.'&buffer_km=3.0&tahun=2026')
         ->assertOk()
-        ->assertSee('const activeYear = 2026;', false)
-        ->assertSee('const hasExplicitBuffer = true;', false)
-        ->assertSee("'?tahun=' + encodeURIComponent(activeYear)", false);
+        ->assertSee('id="analytics-map-config"', false)
+        ->assertSee('"activeYear":2026', false)
+        ->assertSee('"hasExplicitBuffer":true', false)
+        ->assertDontSee('cdn.jsdelivr.net', false)
+        ->assertDontSee('cartocdn.com', false);
 
     $this->actingAs($dinkes)
         ->getJson(route('api.v1.analisis.road-access', ['kecamatan_id' => $kecamatanEast->id]))
         ->assertOk()
         ->assertJsonCount(0, 'features');
+
+    $this->actingAs($dinkes)
+        ->getJson(route('api.v1.analisis.coverage', ['buffer_km' => 1.5, 'kecamatan_id' => $kecamatanCentral->id]))
+        ->assertOk()
+        ->assertJsonPath('scope.is_filtered', true)
+        ->assertJsonPath('features.0.properties.kecamatan_id', $kecamatanCentral->id);
 
     $this->actingAs($admin)
         ->get(route('analitik.export.pdf', ['kecamatan_id' => $kecamatanCentral->id, 'buffer_km' => 1.5, 'tahun' => 2026]))
@@ -365,4 +378,55 @@ test('analytics index, internal map, pdf view, rbac, and spatial cache invalidat
 
     expect(Cache::has('sdss:coverage:1.5'))->toBeFalse()
         ->and(Cache::has('sdss:road_access:all'))->toBeFalse();
+});
+
+test('public puskesmas geojson endpoint respects tahun parameter for visits and psw scores', function () {
+    $kecamatan = Kecamatan::factory()->withPolygon()->create();
+
+    $facilityA = Puskesmas::factory()->create([
+        'kecamatan_id' => $kecamatan->id,
+        'kode_puskesmas' => 'P32717701',
+        'jumlah_posyandu' => 20,
+        'jumlah_sekolah' => 20,
+    ]);
+    $facilityB = Puskesmas::factory()->create([
+        'kecamatan_id' => $kecamatan->id,
+        'kode_puskesmas' => 'P32717702',
+        'jumlah_posyandu' => 20,
+        'jumlah_sekolah' => 20,
+    ]);
+
+    Operasional::factory()->create(['puskesmas_id' => $facilityA->id]);
+    TenagaMedis::factory()->create(['puskesmas_id' => $facilityA->id]);
+    Operasional::factory()->create(['puskesmas_id' => $facilityB->id]);
+    TenagaMedis::factory()->create(['puskesmas_id' => $facilityB->id]);
+
+    KunjunganPasien::factory()->create(['puskesmas_id' => $facilityA->id, 'tahun' => 2025, 'bulan' => 1, 'total_pasien_bulanan' => 850]);
+    KunjunganPasien::factory()->create(['puskesmas_id' => $facilityB->id, 'tahun' => 2025, 'bulan' => 1, 'total_pasien_bulanan' => 100]);
+    KunjunganPasien::factory()->create(['puskesmas_id' => $facilityA->id, 'tahun' => 2026, 'bulan' => 1, 'total_pasien_bulanan' => 100]);
+    KunjunganPasien::factory()->create(['puskesmas_id' => $facilityB->id, 'tahun' => 2026, 'bulan' => 1, 'total_pasien_bulanan' => 850]);
+
+    app(WorkloadService::class)->recalculateAndPersistScores(2026);
+
+    $res2025 = $this->getJson(route('api.v1.puskesmas.index', ['tahun' => 2025]))
+        ->assertOk();
+    $features2025 = collect($res2025->json('features'))->keyBy('properties.kode_puskesmas');
+
+    expect((int) $features2025['P32717701']['properties']['total_pasien_bulanan'])->toBe(850)
+        ->and($features2025['P32717701']['properties']['status_kepadatan'])->toBe('Padat')
+        ->and((float) $features2025['P32717701']['properties']['skor_psw'])->toBe(0.2)
+        ->and((float) $features2025['P32717702']['properties']['skor_psw'])->toBe(0.0);
+
+    $res2026 = $this->getJson(route('api.v1.puskesmas.index', ['tahun' => 2026]))
+        ->assertOk();
+    $features2026 = collect($res2026->json('features'))->keyBy('properties.kode_puskesmas');
+
+    expect((int) $features2026['P32717701']['properties']['total_pasien_bulanan'])->toBe(100)
+        ->and($features2026['P32717701']['properties']['status_kepadatan'])->toBe('Rendah')
+        ->and((float) $features2026['P32717701']['properties']['skor_psw'])->toBe(0.0)
+        ->and((float) $features2026['P32717702']['properties']['skor_psw'])->toBe(0.2);
+
+    $this->getJson(route('api.v1.puskesmas.index', ['tahun' => 1999]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('tahun');
 });

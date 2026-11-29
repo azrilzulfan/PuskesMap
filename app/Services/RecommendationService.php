@@ -130,8 +130,20 @@ class RecommendationService
      */
     public function rankFacilities(Collection $facilities, MautScenario $scenario, ?int $topN = null): Collection
     {
-        $limit = $topN ?? (int) config('sdss.maut.top_n', 3);
         $eligible = $this->filterEligible($facilities, $scenario);
+
+        return $this->rankEligibleFacilities($eligible, $scenario, $topN);
+    }
+
+    /**
+     * Rank pre-filtered eligible candidates so callers can report the exact evaluated count.
+     *
+     * @param  Collection<int, Puskesmas>  $eligible
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function rankEligibleFacilities(Collection $eligible, MautScenario $scenario, ?int $topN = null): Collection
+    {
+        $limit = $topN ?? (int) config('sdss.maut.top_n', 3);
         $scored = $this->calculateScore($eligible, $scenario);
 
         return $scored

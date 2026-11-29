@@ -12,7 +12,10 @@ test('guest can view login page and authenticates according to role', function (
         'password' => 'secret1234',
     ]);
 
-    $this->get(route('login'))->assertOk();
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertSee('max-w-[400px]', false)
+        ->assertSee('overflow-x-clip', false);
 
     $this->post(route('login.attempt'), [
         'email' => $admin->email,
@@ -46,6 +49,18 @@ test('inactive account cannot authenticate even with valid password', function (
     $response->assertRedirect(route('login'));
     $response->assertSessionHasErrors('email');
     $this->assertGuest();
+
+    $wrongCreds = $this->from(route('login'))
+        ->followingRedirects()
+        ->post(route('login.attempt'), [
+            'email' => 'tidakada@puskesmap.local',
+            'password' => 'salah-sandi',
+        ]);
+
+    $wrongCreds->assertOk()
+        ->assertSee('Email atau kata sandi tidak sesuai.', false)
+        ->assertSee('aria-invalid="true"', false)
+        ->assertSee('role="alert"', false);
 });
 
 test('login endpoint throttles repeated failed attempts per minute', function () {

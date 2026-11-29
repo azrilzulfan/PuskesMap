@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\CrowdStatus;
 use App\Enums\WorkloadSpectrum;
+use App\Models\Kecamatan;
 use App\Models\Puskesmas;
 use App\Models\TenagaMedis;
 use App\Services\SpatialAnalysisService;
@@ -34,18 +35,16 @@ class MapController extends Controller
     public function index(Request $request): View
     {
         $facilities = $this->spatialAnalysis->getFilteredFacilities();
-        $equity = $this->spatialAnalysis->getEquityAnalysis();
 
         $puskesmas = MapPayloadPresenter::presentFacilities($facilities);
-        $districtStats = MapPayloadPresenter::presentDistrictStats($equity['districts']);
-        $citySummary = MapPayloadPresenter::buildCitySummary($puskesmas, $districtStats);
-        $districts = array_merge(['Semua'], array_column($districtStats, 'name'));
+        $citySummary = MapPayloadPresenter::buildCitySummary($puskesmas);
+        $districtNames = Kecamatan::query()->orderBy('id')->pluck('nama_kecamatan')->all();
+        $districts = array_merge(['Semua'], $districtNames);
         $user = $request->user();
         $canUsePemda = $user !== null && $user->is_active && ($user->isAdmin() || $user->isPemerintah());
 
         return view('peta', [
             'puskesmas' => $puskesmas,
-            'districtStats' => $districtStats,
             'citySummary' => $citySummary,
             'districts' => $districts,
             'canUsePemda' => $canUsePemda,

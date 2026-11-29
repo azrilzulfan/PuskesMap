@@ -24,11 +24,16 @@ test('map page returns successful response for public users', function () {
     $response->assertSee('ref-precision-coords');
     $response->assertSee('btn-geo-radius');
     $response->assertSee('id="map-floating-card"', false);
-    $response->assertDontSee('hidden sm:block absolute inset-x-3', false);
-    $response->assertSee('id="left-filter-panel"', false);
-    $response->assertSee('-translate-x-full lg:translate-x-0 lg:hidden', false);
-    $response->assertSee('id="map-sidebar"', false);
-    $response->assertSee('translate-x-full lg:translate-x-0 lg:hidden', false);
+    $response->assertSee('id="map-drawer"', false);
+    $response->assertSee('id="btn-toggle-drawer"', false);
+    $response->assertSee('data-filter-chip="buka_sekarang"', false);
+    $response->assertSee('Buka Sekarang');
+    $response->assertSee('id="gis-reset-view"', false);
+    $response->assertSee('role="dialog"', false);
+    $response->assertSee('aria-modal="true"', false);
+    $response->assertDontSee('id="left-filter-panel"', false);
+    $response->assertDontSee('id="map-sidebar"', false);
+    $response->assertDontSee('BPJS');
 
     // Pastikan fitur analitik internal Dinkes tidak tampil di halaman publik
     $response->assertDontSee('DASBOR ANALITIK SPASIAL DINAS KESEHATAN');
@@ -90,14 +95,14 @@ test('public map page hides pemda scenario and rawat inap filter while authentic
         ->assertSee('id="btn-basemap-grey"', false)
         ->assertDontSee('Rawat Inap')
         ->assertDontSee('value="pemda"', false)
-        ->assertDontSee('data-quick-scenario="pemda"', false);
+        ->assertDontSee('Evaluasi Pemda');
 
     $dinkesUser = User::factory()->pemerintah()->create();
     $this->actingAs($dinkesUser)
         ->get(route('peta'))
         ->assertOk()
         ->assertSee('value="pemda"', false)
-        ->assertSee('data-quick-scenario="pemda"', false);
+        ->assertSee('Evaluasi Pemda');
 });
 
 test('puskesmas detail page displays complete profile, 9 nakes, ukm metrics, and 12-month visit trend', function () {
@@ -137,6 +142,8 @@ test('puskesmas detail page displays complete profile, 9 nakes, ukm metrics, and
         ->assertSee('https://dinkes.kotabogor.go.id/puskesmas-tanah-sareal', false)
         ->assertSee('30')
         ->assertSee('18')
+        ->assertSee('pl-4 text-left font-medium">Status</th>', false)
+        ->assertSee('Tabel 5', false)
         ->assertSee('id="visitTrendChart"', false)
         ->assertSee('id="visit-trend-data"', false);
 

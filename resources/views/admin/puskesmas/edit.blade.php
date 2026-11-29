@@ -5,7 +5,7 @@
 >
     <x-slot:headerActions>
         <a href="{{ route('admin.puskesmas.index') }}"
-           class="inline-flex h-11 items-center rounded-full bg-white px-5 text-xs font-extrabold text-primary-dark shadow-[0_6px_20px_rgba(0,121,121,0.06)] transition hover:bg-surface-mint">
+           class="inline-flex h-11 items-center whitespace-nowrap rounded-full bg-white px-5 text-xs font-extrabold text-primary-dark shadow-[0_6px_20px_rgba(0,121,121,0.06)] transition hover:bg-surface-mint">
             &larr; Kembali ke Daftar
         </a>
     </x-slot:headerActions>

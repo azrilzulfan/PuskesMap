@@ -127,6 +127,7 @@ class WorkloadService
     /**
      * Build GeoJSON workload spectrum payload and summary distribution for Dinkes analytics.
      *
+     * @param  Collection<int, array<string, mixed>>|null  $precomputedPsw
      * @return array{
      *     type: string,
      *     features: array<int, array<string, mixed>>,
@@ -138,9 +139,9 @@ class WorkloadService
      *     }
      * }
      */
-    public function getWorkloadDistribution(?int $kecamatanId = null, ?int $tahun = 2025): array
+    public function getWorkloadDistribution(?int $kecamatanId = null, ?int $tahun = 2025, ?Collection $precomputedPsw = null): array
     {
-        $rows = $this->calculatePSWIndex($tahun)
+        $rows = ($precomputedPsw ?? $this->calculatePSWIndex($tahun))
             ->when(
                 $kecamatanId !== null,
                 fn (Collection $items): Collection => $items->where('kecamatan_id', $kecamatanId)->values(),

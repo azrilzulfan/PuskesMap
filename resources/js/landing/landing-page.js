@@ -1,26 +1,9 @@
-import L from 'leaflet';
+import { isFacilityOpenNow } from '../shared/operasional.js';
 
 // Modul interaksi khusus halaman Landing Page (welcome.blade.php)
 export function initLandingPage() {
-    // ==========================================
-    // 1. GLOBAL & LANDING PAGE INTERACTION
-    // ==========================================
-
+    // Interaksi navigasi utama desktop dan dock seluler
     const navbar = document.getElementById('main-navbar');
-    const navToggle = document.getElementById('nav-toggle');
-    const navMenu = document.getElementById('nav-menu');
-    navToggle?.addEventListener('click', () => {
-        const isOpen = navToggle.getAttribute('aria-expanded') === 'true';
-        navToggle.setAttribute('aria-expanded', String(!isOpen));
-        navMenu.classList.toggle('hidden', isOpen);
-    });
-
-    document.querySelectorAll('[data-mobile-nav-link]').forEach((link) => {
-        link.addEventListener('click', () => {
-            navToggle?.setAttribute('aria-expanded', 'false');
-            navMenu?.classList.add('hidden');
-        });
-    });
 
     if (navbar) {
         const navBrand = navbar.querySelector('.nav-brand');
@@ -168,11 +151,6 @@ export function initLandingPage() {
             if (scrolled !== isScrolled) {
                 isScrolled = scrolled;
                 navbar.classList.toggle('is-scrolled', isScrolled);
-            }
-
-            if (scrolled && navToggle?.getAttribute('aria-expanded') === 'true') {
-                navToggle.setAttribute('aria-expanded', 'false');
-                navMenu?.classList.add('hidden');
             }
 
             syncScrollSpy();
@@ -662,54 +640,6 @@ export function initLandingPage() {
         buildField();
     });
 
-    document.querySelectorAll('[data-scroll-target]').forEach((button) => {
-        button.addEventListener('click', () => {
-            const target = document.querySelector(button.dataset.scrollTarget);
-            const step = (target?.firstElementChild?.offsetWidth ?? 200) + 28;
-            target?.scrollBy({ left: Number(button.dataset.scrollDir) * step, behavior: 'smooth' });
-        });
-    });
-
-    const recTrack = document.getElementById('rec-track');
-    const recCounter = document.getElementById('rec-counter');
-    if (recTrack && recCounter) {
-        const total = recTrack.children.length;
-        recTrack.addEventListener('scroll', () => {
-            const step = recTrack.firstElementChild.offsetWidth + 24;
-            const index = Math.min(total, Math.round(recTrack.scrollLeft / step) + 1);
-            recCounter.textContent = `${index} / ${total}`;
-        }, { passive: true });
-    }
-
-    const districtButtons = document.querySelectorAll('[data-district-btn]');
-    const cards = document.querySelectorAll('[data-district-card]');
-
-    const selectDistrict = (districtName) => {
-        districtButtons.forEach((b) => {
-            const match = b.dataset.district.toLowerCase() === districtName.toLowerCase();
-            b.setAttribute('aria-selected', String(match));
-            if (match) {
-                b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-            }
-        });
-        cards.forEach((card) => {
-            const cardDist = card.dataset.districtCard;
-            const isAll = districtName === 'Semua';
-            card.classList.toggle('hidden', !isAll && cardDist.toLowerCase() !== districtName.toLowerCase());
-        });
-        document.getElementById('card-track')?.scrollTo({ left: 0, behavior: 'smooth' });
-    };
-
-    districtButtons.forEach((button) => {
-        button.addEventListener('click', () => selectDistrict(button.dataset.district));
-    });
-
-    document.querySelectorAll('[data-mode-btn]').forEach((button) => {
-        button.addEventListener('click', () => {
-            document.querySelectorAll('[data-mode-btn]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
-        });
-    });
-
     // Peta Jalan Interaktif pada Section "Sekilas di Peta" di Landing Page
     const landingMapEl = document.getElementById('landing-leaflet-map');
     if (landingMapEl) {
@@ -772,37 +702,36 @@ export function initLandingPage() {
             });
         });
 
-        map.querySelectorAll('[data-select-district]').forEach((button) => {
-            button.addEventListener('click', (e) => {
-                e.preventDefault();
-                const district = button.dataset.selectDistrict;
-                closeAll();
-                selectDistrict(district);
-                const cariSection = document.getElementById('cari');
-                if (cariSection) cariSection.scrollIntoView({ behavior: 'smooth' });
-            });
-        });
+        const selectPin = (pin) => {
+            const code = pin.dataset.pinCode;
+            const { facilities } = readLandingPayload();
+            const matched = facilities.find((item) => item.code === code);
+            if (matched) {
+                updateLandingInfoCard(matched, true);
+                window.dispatchEvent(new CustomEvent('puskesmap:spotlight', { detail: { code } }));
+            } else {
+                const nameEl = document.getElementById('info-card-name');
+                const distEl = document.getElementById('info-card-distance');
+                if (nameEl && pin.dataset.pinName) nameEl.textContent = pin.dataset.pinName;
+                if (distEl && pin.dataset.pinDistance) distEl.textContent = `Kec. ${pin.dataset.pinDistrict} · Jarak ${pin.dataset.pinDistance}`;
+            }
+
+            if (pin.dataset.pinDistrict) {
+                const slug = pin.dataset.pinDistrict.toLowerCase().replace(/\s+/g, '-');
+                const shape = map.querySelector(`[data-district-shape="${slug}"]`);
+                if (shape) open(shape);
+            }
+        };
 
         map.querySelectorAll('.puskesmas-pin').forEach((pin) => {
             pin.addEventListener('click', (e) => {
                 e.stopPropagation();
-                const code = pin.dataset.pinCode;
-                const { facilities } = readLandingPayload();
-                const matched = facilities.find((item) => item.code === code);
-                if (matched) {
-                    updateLandingInfoCard(matched, true);
-                    window.dispatchEvent(new CustomEvent('puskesmap:spotlight', { detail: { code } }));
-                } else {
-                    const nameEl = document.getElementById('info-card-name');
-                    const distEl = document.getElementById('info-card-distance');
-                    if (nameEl && pin.dataset.pinName) nameEl.textContent = pin.dataset.pinName;
-                    if (distEl && pin.dataset.pinDistance) distEl.textContent = `Kec. ${pin.dataset.pinDistrict} · Jarak ${pin.dataset.pinDistance}`;
-                }
-
-                if (pin.dataset.pinDistrict) {
-                    const slug = pin.dataset.pinDistrict.toLowerCase().replace(/\s+/g, '-');
-                    const shape = map.querySelector(`[data-district-shape="${slug}"]`);
-                    if (shape) open(shape);
+                selectPin(pin);
+            });
+            pin.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    selectPin(pin);
                 }
             });
         });
@@ -847,31 +776,6 @@ function formatNakesPercent(score) {
     return `${String(rounded).replace('.', ',')}%`;
 }
 
-/**
- * Selaraskan cek operasional WIB dengan Operasional::isOpenAt() di backend.
- */
-function isFacilityOpenNow(item) {
-    if (item?.igd) return true;
-
-    const wibNow = new Date(Date.now() + 7 * 3600 * 1000);
-    const dayWib = wibNow.getUTCDay();
-    if (dayWib === 0) return false;
-
-    const hourWib = wibNow.getUTCHours() + (wibNow.getUTCMinutes() / 60);
-    let openHour = Number(item?.open_hour ?? 7.5);
-    let closeHour = Number(item?.close_hour ?? 14.0);
-
-    if (dayWib === 5) {
-        openHour = 7.5;
-        closeHour = 14.5;
-    } else if (dayWib === 6) {
-        openHour = 7.5;
-        closeHour = 12.0;
-    }
-
-    return hourWib >= openHour && hourWib <= closeHour;
-}
-
 function createInfoTag(text, highlight = false) {
     const span = document.createElement('span');
     span.className = highlight
@@ -890,11 +794,16 @@ function updateLandingInfoCard(item, animate = true) {
     const scoreTextEl = document.getElementById('info-card-score-text');
     const tagsEl = document.getElementById('info-card-tags');
     const officialLinkEl = document.getElementById('info-card-official-link');
+    const petaLinkEl = document.getElementById('info-card-peta-link');
 
     if (nameEl) nameEl.textContent = item.name;
     if (distEl) distEl.textContent = `Kec. ${item.district} · Jarak ${item.distance}`;
     if (scoreTextEl) scoreTextEl.textContent = `Nakes ${formatNakesPercent(item.nakes_score)}`;
-    if (officialLinkEl) officialLinkEl.href = item.official_url || 'https://dinkes.kotabogor.go.id';
+    if (officialLinkEl) {
+        officialLinkEl.classList.remove('hidden');
+        officialLinkEl.href = item.official_url || 'https://dinkes.kotabogor.go.id';
+    }
+    petaLinkEl?.classList.remove('hidden');
 
     if (tagsEl) {
         const nodes = [
@@ -916,9 +825,43 @@ function updateLandingInfoCard(item, animate = true) {
 }
 
 /**
+ * Tampilkan status kosong pada kartu info peta saat tidak ada puskesmas yang cocok dengan filter.
+ */
+function showEmptyLandingInfoCard() {
+    const scoreTextEl = document.getElementById('info-card-score-text');
+    const nameEl = document.getElementById('info-card-name');
+    const distEl = document.getElementById('info-card-distance');
+    const tagsEl = document.getElementById('info-card-tags');
+    const officialLinkEl = document.getElementById('info-card-official-link');
+    const petaLinkEl = document.getElementById('info-card-peta-link');
+
+    if (scoreTextEl) scoreTextEl.textContent = '0 faskes';
+    if (nameEl) nameEl.textContent = 'Tidak ada puskesmas cocok';
+    if (distEl) distEl.textContent = 'Tidak ada puskesmas yang sesuai filter ini.';
+    officialLinkEl?.classList.add('hidden');
+    petaLinkEl?.classList.remove('hidden');
+
+    if (tagsEl) {
+        const resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.className = 'inline-flex h-7 cursor-pointer items-center rounded-full bg-surface-mint px-3 text-[11px] font-bold text-primary-dark transition-colors hover:bg-card-mint';
+        resetBtn.textContent = 'Tampilkan Semua';
+        resetBtn.addEventListener('click', () => {
+            document.querySelector('[data-chip]')?.click();
+        });
+        tagsEl.replaceChildren(resetBtn);
+    }
+}
+
+/**
  * Inisialisasi Peta Jalan Interaktif (Real Street Map) pada Section "Sekilas di Peta" Landing Page
  */
 function initLandingPreviewMap() {
+    const L = window.L;
+    if (!L) {
+        return;
+    }
+
     const { center: BOGOR_CENTER, facilities: previewItems } = readLandingPayload();
     const map = L.map('landing-leaflet-map', {
         zoomControl: false,
@@ -941,7 +884,7 @@ function initLandingPreviewMap() {
     });
 
     // Lingkaran Radius Geodetik 3 km
-    const radiusCircle = L.circle(BOGOR_CENTER, {
+    L.circle(BOGOR_CENTER, {
         radius: 3000,
         color: '#007979',
         dashArray: '8, 8',
@@ -984,6 +927,9 @@ function initLandingPreviewMap() {
 
     const highlightMarkerEntry = (targetEntry, panMap = true, animateCard = true) => {
         if (!targetEntry) return;
+        if (!map.hasLayer(targetEntry.marker)) {
+            targetEntry.marker.addTo(map);
+        }
         markerEntries.forEach((entry, index) => {
             const isActive = entry === targetEntry;
             entry.marker.setIcon(makeLandingPin(isActive, entry.item.igd, false));
@@ -1082,6 +1028,7 @@ function initLandingPreviewMap() {
             document.querySelectorAll('[data-chip]').forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
             const tag = chip.textContent.trim().toLowerCase();
             let firstVisibleEntry = null;
+            let visibleCount = 0;
 
             markerEntries.forEach((entry) => {
                 const { marker, item } = entry;
@@ -1099,14 +1046,19 @@ function initLandingPreviewMap() {
                         marker.setIcon(makeLandingPin(false, item.igd, true));
                         marker.addTo(map);
                     }
+                    visibleCount += 1;
                     if (!firstVisibleEntry) firstVisibleEntry = entry;
                 } else if (map.hasLayer(marker)) {
                     map.removeLayer(marker);
                 }
             });
 
-            if (firstVisibleEntry) {
+            if (visibleCount > 0 && firstVisibleEntry) {
+                document.getElementById('info-card-official-link')?.classList.remove('hidden');
+                document.getElementById('info-card-peta-link')?.classList.remove('hidden');
                 highlightMarkerEntry(firstVisibleEntry, true, true);
+            } else {
+                showEmptyLandingInfoCard();
             }
         });
     });
@@ -1122,20 +1074,5 @@ function initLandingPreviewMap() {
     document.getElementById('landing-zoom-reset')?.addEventListener('click', () => {
         stopAutoSpotlight();
         map.flyTo(BOGOR_CENTER, 13, { duration: 0.8 });
-    });
-    document.getElementById('landing-btn-locate')?.addEventListener('click', () => {
-        if (!navigator.geolocation) {
-            map.flyTo(BOGOR_CENTER, 14, { duration: 0.8 });
-            return;
-        }
-        navigator.geolocation.getCurrentPosition(
-            (pos) => {
-                const coords = [pos.coords.latitude, pos.coords.longitude];
-                radiusCircle.setLatLng(coords);
-                map.flyTo(coords, 14, { duration: 0.9 });
-            },
-            () => map.flyTo(BOGOR_CENTER, 14, { duration: 0.8 }),
-            { timeout: 6000 }
-        );
     });
 }
