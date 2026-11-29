@@ -143,12 +143,11 @@
 @endphp
 
 <x-layout>
-    {{-- ================= HERO SECTION ================= --}}
-    <header id="beranda" class="relative bg-white overflow-hidden">
-        {{-- Floating Pill Navbar Desktop (Fixed di Atas, Smooth & Ringan) --}}
-        <nav id="main-navbar"
-             class="hidden md:flex fixed left-1/2 top-5 z-50 w-[calc(100%-2rem)] max-w-[1040px] -translate-x-1/2 flex-col items-center pointer-events-none"
-             aria-label="Navigasi utama desktop">
+    {{-- ================= NAVIGASI UTAMA ================= --}}
+    {{-- Floating Pill Navbar Desktop (Fixed di Atas, Smooth & Ringan) --}}
+    <nav id="main-navbar"
+         class="hidden md:flex fixed left-1/2 top-5 z-50 w-[calc(100%-2rem)] max-w-[1040px] -translate-x-1/2 flex-col items-center pointer-events-none"
+         aria-label="Navigasi utama desktop">
             <div id="nav-pill"
                  class="nav-pill pointer-events-auto flex h-[68px] w-full items-center rounded-full bg-white/95 backdrop-blur-md pl-8 pr-4 shadow-nav border border-white/80">
                 <a href="#beranda"
@@ -187,7 +186,7 @@
 
         {{-- Floating Sliding Curved-Notch Bottom Navbar Khusus Mobile (< 768px) --}}
         <nav id="mobile-bottom-nav"
-             class="md:hidden fixed inset-x-0 bottom-3.5 z-50 px-3.5 pointer-events-none select-none"
+             class="md:hidden fixed inset-x-0 bottom-[max(0.875rem,env(safe-area-inset-bottom))] z-50 px-3.5 pointer-events-none select-none"
              aria-label="Navigasi bawah mobile">
             <div id="mobile-dock-bar" class="mobile-dock-bar relative mx-auto w-full max-w-[404px] h-[64px] pointer-events-auto">
                 {{-- Background Bar Putih dengan Cekungan Melengkung yang Ikut Bergeser --}}
@@ -210,8 +209,8 @@
 
                 {{-- 5 Item Navigasi Mobile (Peta di Tengah, Ikon & Label Rata Tengah dengan Padding Seimbang) --}}
                 <div class="relative z-20 grid h-full grid-cols-5 items-stretch px-3">
-                    <a href="#beranda" data-mobile-dock-link="#beranda"
-                       class="mobile-dock-link is-active relative flex flex-col items-center justify-center gap-[5px]">
+                    <a href="#beranda" data-mobile-dock-link="#beranda" aria-current="location"
+                       class="mobile-dock-link is-active relative flex min-h-11 flex-col items-center justify-center gap-[5px] rounded-2xl focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]">
                         <svg class="mobile-dock-icon size-5 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M11.47 3.841a.75.75 0 0 1 1.06 0l8.69 8.69a.75.75 0 1 0 1.06-1.061l-8.689-8.69a2.25 2.25 0 0 0-3.182 0l-8.69 8.69a.75.75 0 1 0 1.061 1.06l8.69-8.689Z" />
                             <path d="m12 5.432 8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 0 1-.75-.75v-4.5a.75.75 0 0 0-.75-.75h-3a.75.75 0 0 0-.75.75V21a.75.75 0 0 1-.75.75H5.625a1.875 1.875 0 0 1-1.875-1.875v-6.198a2.29 2.29 0 0 0 .091-.086L12 5.432Z" />
@@ -220,7 +219,7 @@
                     </a>
 
                     <a href="#wilayah" data-mobile-dock-link="#wilayah"
-                       class="mobile-dock-link relative flex flex-col items-center justify-center gap-[5px]">
+                       class="mobile-dock-link relative flex min-h-11 flex-col items-center justify-center gap-[5px] rounded-2xl focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]">
                         <svg class="mobile-dock-icon size-5 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path fill-rule="evenodd" d="m11.54 22.351.07.04.028.016a.76.76 0 0 0 .723 0l.028-.015.071-.041a16.975 16.975 0 0 0 1.144-.742 19.58 19.58 0 0 0 2.683-2.282c1.944-1.99 3.963-4.98 3.963-8.827a8.25 8.25 0 0 0-16.5 0c0 3.846 2.02 6.837 3.963 8.827a19.58 19.58 0 0 0 2.682 2.282 16.975 16.975 0 0 0 1.145.742ZM12 13.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" clip-rule="evenodd" />
                         </svg>
@@ -228,7 +227,7 @@
                     </a>
 
                     <a href="{{ route('peta') }}" data-mobile-dock-link="#peta" data-mobile-dock-route="{{ route('peta') }}"
-                       class="mobile-dock-link relative flex flex-col items-center justify-center gap-[5px]">
+                       class="mobile-dock-link relative flex min-h-11 flex-col items-center justify-center gap-[5px] rounded-2xl focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]">
                         <svg class="mobile-dock-icon size-5 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path fill-rule="evenodd" d="M8.161 2.58a1.875 1.875 0 0 1 1.678 0l4.993 2.498c.106.052.23.052.336 0l3.869-1.935A1.875 1.875 0 0 1 21.75 4.82v12.485c0 .71-.401 1.36-1.037 1.677l-4.875 2.437a1.875 1.875 0 0 1-1.676 0l-4.994-2.497a.375.375 0 0 0-.336 0l-3.868 1.935A1.875 1.875 0 0 1 2.25 19.18V6.695c0-.71.401-1.36 1.036-1.677l4.875-2.437ZM9 6a.75.75 0 0 1 .75.75V15a.75.75 0 0 1-1.5 0V6.75A.75.75 0 0 1 9 6Zm6.75 3a.75.75 0 0 0-1.5 0v8.25a.75.75 0 0 0 1.5 0V9Z" clip-rule="evenodd" />
                         </svg>
@@ -236,7 +235,7 @@
                     </a>
 
                     <a href="#fitur" data-mobile-dock-link="#fitur"
-                       class="mobile-dock-link relative flex flex-col items-center justify-center gap-[5px]">
+                       class="mobile-dock-link relative flex min-h-11 flex-col items-center justify-center gap-[5px] rounded-2xl focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]">
                         <svg class="mobile-dock-icon size-5 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path fill-rule="evenodd" d="M3 6a3 3 0 0 1 3-3h2.25a3 3 0 0 1 3 3v2.25a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6Zm9.75 0a3 3 0 0 1 3-3H18a3 3 0 0 1 3 3v2.25a3 3 0 0 1-3 3h-2.25a3 3 0 0 1-3-3V6ZM3 15.75a3 3 0 0 1 3-3h2.25a3 3 0 0 1 3 3V18a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-2.25Zm9.75 0a3 3 0 0 1 3-3H18a3 3 0 0 1 3 3V18a3 3 0 0 1-3 3h-2.25a3 3 0 0 1-3-3v-2.25Z" clip-rule="evenodd" />
                         </svg>
@@ -244,7 +243,7 @@
                     </a>
 
                     <a href="#cari" data-mobile-dock-link="#cari"
-                       class="mobile-dock-link relative flex flex-col items-center justify-center gap-[5px]">
+                       class="mobile-dock-link relative flex min-h-11 flex-col items-center justify-center gap-[5px] rounded-2xl focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px]">
                         <svg class="mobile-dock-icon size-5 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path fill-rule="evenodd" d="M4.5 2.25a.75.75 0 0 0 0 1.5v16.5h-.75a.75.75 0 0 0 0 1.5h16.5a.75.75 0 0 0 0-1.5h-.75V3.75a.75.75 0 0 0 0-1.5h-15ZM9 6a.75.75 0 0 0 0 1.5h1.5A.75.75 0 0 0 11.25 9v1.5a.75.75 0 0 0 1.5 0V9a.75.75 0 0 0 .75-.75H15a.75.75 0 0 0 0-1.5h-1.5A.75.75 0 0 0 12.75 5.25V3.75a.75.75 0 0 0-1.5 0v1.5A.75.75 0 0 0 10.5 6H9Zm-1.5 9.75A.75.75 0 0 1 8.25 15h7.5a.75.75 0 0 1 .75.75v4.5h-9v-4.5Z" clip-rule="evenodd" />
                         </svg>
@@ -253,6 +252,9 @@
                 </div>
             </div>
         </nav>
+
+        <main id="main-content" tabindex="-1">
+        <div id="beranda" class="relative bg-white overflow-hidden">
 
         <div class="relative h-[360px] sm:h-auto sm:aspect-[1170/760] sm:min-h-[520px] w-full overflow-hidden [clip-path:ellipse(140%_100%_at_50%_0%)] sm:[clip-path:ellipse(92%_100%_at_50%_0%)]">
             {{-- Ilustrasi Utama Kota Bogor --}}
@@ -280,7 +282,7 @@
             <div data-parallax-title class="absolute inset-x-0 top-[15%] sm:top-[22%] lg:top-[19%] z-10 flex flex-col items-center px-4 text-center pointer-events-none">
                 <div data-hero-interactive class="relative inline-block pointer-events-auto select-none">
                     {{-- 1. Badge Jarum Suntik (Top-Left di Atas Lambang PuskesMap) --}}
-                    <span class="float-soft flex absolute -left-2.5 -top-2.5 sm:-left-5.5 sm:-top-4.5 md:-left-7.5 md:-top-5.5 size-8.5 sm:size-10.5 md:size-11.5 aspect-square items-center justify-center rounded-2xl bg-accent text-white shadow-lg -rotate-12 backdrop-blur-xs transition-all duration-300 hover:scale-115 hover:-translate-y-1 cursor-pointer" title="Layanan Medis & Vaksinasi" aria-hidden="true">
+                    <span class="float-soft flex absolute -left-2.5 -top-2.5 sm:-left-5.5 sm:-top-4.5 md:-left-7.5 md:-top-5.5 size-8.5 sm:size-10.5 md:size-11.5 aspect-square items-center justify-center rounded-2xl bg-accent text-white shadow-lg -rotate-12 backdrop-blur-xs transition-all duration-300 hover:scale-115 hover:-translate-y-1" aria-hidden="true">
                         <svg class="size-4.5 sm:size-5.5 md:size-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
                             <path d="m18 2 4 4"/>
                             <path d="m17 7 3-3"/>
@@ -292,7 +294,7 @@
                     </span>
 
                     {{-- 2. Badge Tas Medis Palang Plus (Top-Right di Atas Stetoskop) --}}
-                    <span class="float-soft-alt flex absolute -right-2 -top-2.5 sm:-right-5 sm:-top-4.5 md:-right-7 md:-top-5.5 size-8.5 sm:size-10.5 md:size-11.5 aspect-square items-center justify-center rounded-2xl bg-map-pin text-white shadow-lg rotate-12 backdrop-blur-xs transition-all duration-300 hover:scale-115 hover:-translate-y-1 cursor-pointer" title="Kesiapan Faskes & IGD" aria-hidden="true">
+                    <span class="float-soft-alt flex absolute -right-2 -top-2.5 sm:-right-5 sm:-top-4.5 md:-right-7 md:-top-5.5 size-8.5 sm:size-10.5 md:size-11.5 aspect-square items-center justify-center rounded-2xl bg-map-pin text-white shadow-lg rotate-12 backdrop-blur-xs transition-all duration-300 hover:scale-115 hover:-translate-y-1" aria-hidden="true">
                         <svg class="size-4.5 sm:size-5.5 md:size-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
                             <path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
                             <rect width="20" height="14" x="2" y="6" rx="2"/>
@@ -302,7 +304,7 @@
                     </span>
 
                     {{-- 3. Badge Kapsul Obat (Mid-Left di Samping Lambang PuskesMap - Digeser ke Kiri agar Tidak Ketimpa) --}}
-                    <span class="float-soft-slow flex absolute -left-6 top-[48%] sm:-left-10 sm:top-[46%] md:-left-12 size-8.5 sm:size-10.5 md:size-11.5 aspect-square items-center justify-center rounded-2xl bg-crowd-low text-white shadow-lg rotate-12 backdrop-blur-xs transition-all duration-300 hover:scale-115 hover:-translate-y-1 cursor-pointer" title="Farmasi & Obat-obatan" aria-hidden="true">
+                    <span class="float-soft-slow flex absolute -left-6 top-[48%] sm:-left-10 sm:top-[46%] md:-left-12 size-8.5 sm:size-10.5 md:size-11.5 aspect-square items-center justify-center rounded-2xl bg-crowd-low text-white shadow-lg rotate-12 backdrop-blur-xs transition-all duration-300 hover:scale-115 hover:-translate-y-1" aria-hidden="true">
                         <svg class="size-4.5 sm:size-5.5 md:size-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
                             <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/>
                             <path d="m8.5 8.5 7 7"/>
@@ -310,7 +312,7 @@
                     </span>
 
                     {{-- 4. Badge Detak Jantung / ECG Monitor (Mid-Right di Samping Stetoskop) --}}
-                    <span class="float-soft-reverse flex absolute -right-3.5 top-[46%] sm:-right-7 sm:top-[44%] md:-right-9 size-8.5 sm:size-10.5 md:size-11.5 aspect-square items-center justify-center rounded-2xl bg-primary text-white shadow-lg -rotate-12 backdrop-blur-xs transition-all duration-300 hover:scale-115 hover:-translate-y-1 cursor-pointer" title="Layanan Kesehatan Masyarakat" aria-hidden="true">
+                    <span class="float-soft-reverse flex absolute -right-3.5 top-[46%] sm:-right-7 sm:top-[44%] md:-right-9 size-8.5 sm:size-10.5 md:size-11.5 aspect-square items-center justify-center rounded-2xl bg-primary text-white shadow-lg -rotate-12 backdrop-blur-xs transition-all duration-300 hover:scale-115 hover:-translate-y-1" aria-hidden="true">
                         <svg class="size-4.5 sm:size-5.5 md:size-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
                             <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
                             <path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>
@@ -372,7 +374,7 @@
                 </div>
             </div>
         </div>
-    </header>
+        </div>
 
     {{-- ================= SECTION FITUR PUSKESMAP (FULL 1 LAYAR PUTIH + BUBBLE ELEMEN SVG + PARTIKEL KURSOR) ================= --}}
     <section id="fitur" class="relative bg-white min-h-[84svh] lg:min-h-[90svh] flex flex-col justify-between pt-6 sm:pt-10 lg:pt-12 overflow-hidden">
@@ -466,18 +468,38 @@
     {{-- ================= SECTION PUSKESMAS TERPADU (HEADING + HEALTH PATTERN + MARQUEE INTERAKTIF KE KIRI) ================= --}}
     <section id="cari" class="relative bg-gradient-to-b from-[#138282] via-primary to-primary-dark text-white overflow-hidden">
         {{-- Heading Section di Dalam Area Hijau/Teal agar Terlihat 1 Section --}}
-        <div class="relative z-10 mx-auto w-full max-w-[1180px] px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-8 sm:pb-10 text-center">
+        <div class="relative z-10 mx-auto w-full max-w-[1180px] px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-6 sm:pb-8 text-center">
             <h2 data-reveal="up" data-reveal-delay="80" class="text-[32px] sm:text-[44px] lg:text-[52px] font-extrabold tracking-tight leading-[1.14] text-white">
                 Jangan Bingung Cari Faskes! <span class="text-card-peach drop-shadow-[0_1px_1px_rgba(0,0,0,0.2)]">PUSKESMAP</span>
             </h2>
-            <p data-reveal="up" data-reveal-delay="180" class="mx-auto mt-3 max-w-2xl text-base sm:text-[17px] leading-relaxed font-medium text-white/90">
+            <p data-reveal="up" data-reveal-delay="180" class="mx-auto mt-3 max-w-2xl text-base sm:text-[17px] leading-relaxed font-medium text-white/95">
                 Informasi kesiapan IGD 24 jam, tenaga kesehatan, dan operasional puskesmas induk Kota Bogor
             </p>
+            @if (count($puskesmas) > 0)
+                <div class="mt-4 flex items-center justify-center gap-3">
+                    <button
+                        type="button"
+                        id="btn-toggle-marquee"
+                        aria-pressed="false"
+                        aria-label="Jeda gulir otomatis daftar puskesmas"
+                        class="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-white/15 px-4 py-2 text-xs font-bold text-white backdrop-blur-xs transition-colors hover:bg-white/25 cursor-pointer focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2"
+                    >
+                        <x-lucide-pause id="marquee-icon-pause" class="size-3.5 shrink-0" aria-hidden="true" />
+                        <x-lucide-play id="marquee-icon-play" class="hidden size-3.5 shrink-0" aria-hidden="true" />
+                        <span id="marquee-toggle-label">Jeda Gulir</span>
+                    </button>
+                    <span class="text-xs font-medium text-white/85 sm:hidden">Geser kartu ke samping</span>
+                </div>
+            @endif
         </div>
 
         {{-- Full-Width Edge-to-Edge Marquee Berjalan Perlahan ke Kiri & Bisa Digeser Tangan --}}
         @if (count($puskesmas) > 0)
-            <div data-marquee class="marquee-wrap relative z-10 w-full overflow-hidden pt-2 sm:pt-3 pb-12 sm:pb-16 cursor-grab active:cursor-grabbing select-none">
+            <div data-marquee
+                 tabindex="0"
+                 role="region"
+                 aria-label="Daftar puskesmas Kota Bogor. Gunakan tombol panah kiri atau kanan untuk menggeser."
+                 class="marquee-wrap relative z-10 w-full overflow-hidden pt-2 sm:pt-3 pb-12 sm:pb-16 cursor-grab active:cursor-grabbing select-none focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-[-4px]">
                 <div data-marquee-track class="marquee-track">
                     @for ($copy = 0; $copy < 2; $copy++)
                         <div class="marquee-group flex shrink-0 items-stretch gap-5 sm:gap-6 pr-5 sm:pr-6" @if ($copy === 1) aria-hidden="true" @endif>
@@ -531,8 +553,8 @@
                                             </div>
 
                                             {{-- Baris Alamat dengan Icon Pin --}}
-                                            <div class="-mt-0.5 flex items-center gap-1 text-[11.5px] text-slate-500">
-                                                <svg class="size-3.5 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <div class="-mt-0.5 flex items-center gap-1 text-[11.5px] text-slate-600">
+                                                <svg class="size-3.5 shrink-0 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/>
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/>
                                                 </svg>
@@ -543,15 +565,15 @@
                                             <div class="grid grid-cols-3 divide-x divide-slate-100 border-t border-slate-100 pt-2.5 mt-0.5 text-center">
                                                 <div class="pr-1.5 text-left">
                                                     <div class="text-[13px] font-bold text-slate-900 leading-tight">{{ $formatNakes($item['nakes_score'] ?? 0) }}</div>
-                                                    <div class="text-[10px] font-medium text-slate-400 mt-0.5">9 Nakes</div>
+                                                    <div class="text-[11px] font-medium text-slate-600 mt-0.5">9 Nakes</div>
                                                 </div>
                                                 <div class="px-1.5 text-left">
                                                     <div class="text-[13px] font-bold text-slate-900 leading-tight truncate">Jalan</div>
-                                                    <div class="text-[10px] font-medium text-slate-400 mt-0.5">Layanan</div>
+                                                    <div class="text-[11px] font-medium text-slate-600 mt-0.5">Layanan</div>
                                                 </div>
                                                 <div class="pl-1.5 text-left">
-                                                    <div class="text-[13px] font-bold {{ $crowdStatus === 'Padat' ? 'text-amber-600' : 'text-slate-900' }} leading-tight truncate">{{ $crowdStatus }}</div>
-                                                    <div class="text-[10px] font-medium text-slate-400 mt-0.5">Kunjungan</div>
+                                                    <div class="text-[13px] font-bold {{ $crowdStatus === 'Padat' ? 'text-amber-700' : 'text-slate-900' }} leading-tight truncate">{{ $crowdStatus }}</div>
+                                                    <div class="text-[11px] font-medium text-slate-600 mt-0.5">Kunjungan</div>
                                                 </div>
                                             </div>
                                         </div>
@@ -559,9 +581,9 @@
 
                                     {{-- Footer Baris Bawah (Jam Operasional & Link Detail Fasilitas) --}}
                                     <div class="px-3.5 pb-3.5 sm:px-4 sm:pb-4">
-                                        <div class="flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11.5px]">
-                                            <span class="text-slate-500 font-medium flex items-center gap-1.5 truncate pr-2">
-                                                <svg class="size-3.5 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <div class="flex items-center justify-between border-t border-slate-100 pt-2 text-xs">
+                                            <span class="text-slate-600 font-medium flex items-center gap-1.5 truncate pr-2">
+                                                <svg class="size-3.5 shrink-0 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                                 </svg>
                                                 <span class="truncate">{{ $item['hours'] }}</span>
@@ -569,9 +591,9 @@
                                             <a href="{{ $item['detail_url'] }}"
                                                draggable="false"
                                                @if ($copy === 1) tabindex="-1" @endif
-                                               class="inline-flex items-center gap-1 font-bold text-primary hover:text-accent transition-colors shrink-0">
+                                               class="inline-flex min-h-11 items-center gap-1 rounded-full px-2.5 -mr-2.5 -my-1.5 font-bold text-primary-dark hover:text-accent transition-colors shrink-0">
                                                 <span>Lihat Detail</span>
-                                                <svg class="size-3.5 transition-transform duration-200 group-hover/card:translate-x-1" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                                <svg class="size-3.5 transition-transform duration-200 group-hover/card:translate-x-1" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
                                                 </svg>
                                             </a>
@@ -607,14 +629,15 @@
                 <p data-reveal="up" data-reveal-delay="180" class="mx-auto mt-3 max-w-2xl text-base sm:text-[17px] leading-relaxed font-medium text-muted">
                     Peta jalan interaktif 25 Puskesmas Induk di 6 Kecamatan Kota Bogor
                 </p>
-                <div data-reveal-stagger="60" class="mt-5 sm:mt-6 flex flex-wrap justify-center gap-2">
+                <div data-reveal-stagger="60" class="mt-5 sm:mt-6 flex flex-wrap justify-center gap-2" role="group" aria-label="Filter peta pratinjau">
                     @foreach ($hashtags as $tag)
                         <button type="button" data-chip aria-pressed="{{ $loop->first ? 'true' : 'false' }}"
-                                class="h-8 cursor-pointer rounded-full border border-primary/20 bg-white px-3.5 sm:px-4 text-xs font-bold text-ink shadow-2xs transition-colors aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-white">
+                                class="min-h-11 sm:min-h-10 cursor-pointer rounded-full border border-primary/20 bg-white px-4 text-xs font-bold text-ink shadow-2xs transition-colors aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-white">
                             {{ $tag }}
                         </button>
                     @endforeach
                 </div>
+                <p id="landing-map-live-status" class="sr-only" aria-live="polite"></p>
             </div>
 
             {{-- Container Peta Jalan Interaktif (Stacked Bersih di HP agar Peta 100% Terbuka, Floating Overlay di Desktop!) --}}
@@ -643,8 +666,8 @@
                         @endif
                     </div>
                     <div class="mt-3.5 grid grid-cols-2 sm:grid-cols-1 gap-2">
-                        <x-button id="info-card-peta-link" :href="route('peta')" variant="primary" class="w-full font-bold text-[11px] sm:text-xs h-9 sm:h-10">Buka di Peta GIS</x-button>
-                        <x-button id="info-card-official-link" :href="$spotlight['official_url'] ?? 'https://dinkes.kotabogor.go.id'" target="_blank" rel="noopener noreferrer" variant="outline" class="w-full font-bold text-[11px] sm:text-xs h-9 sm:h-10">Portal resmi</x-button>
+                        <x-button id="info-card-peta-link" :href="route('peta')" variant="primary" class="w-full font-bold text-xs min-h-11 sm:h-10">Buka di Peta GIS</x-button>
+                        <x-button id="info-card-official-link" :href="$spotlight['official_url'] ?? 'https://dinkes.kotabogor.go.id'" target="_blank" rel="noopener noreferrer" variant="outline" class="w-full font-bold text-xs min-h-11 sm:h-10">Portal resmi</x-button>
                     </div>
                 </div>
 
@@ -655,11 +678,11 @@
                     {{-- Kontrol Zoom & Reset di Kiri Bawah Peta (Tampil di HP & Desktop) --}}
                     <div class="flex absolute bottom-3 left-3 sm:bottom-5 sm:left-5 z-20 flex-col gap-1.5 sm:gap-2">
                         <div class="flex flex-col rounded-xl bg-white/95 backdrop-blur-md shadow-float border border-gray-100 overflow-hidden">
-                            <button type="button" id="landing-zoom-in" aria-label="Perbesar Peta" class="flex size-8 sm:size-9 items-center justify-center text-ink hover:bg-surface-mint hover:text-primary font-bold text-base border-b border-gray-100 cursor-pointer">+</button>
-                            <button type="button" id="landing-zoom-out" aria-label="Perkecil Peta" class="flex size-8 sm:size-9 items-center justify-center text-ink hover:bg-surface-mint hover:text-primary font-bold text-base cursor-pointer">&minus;</button>
+                            <button type="button" id="landing-zoom-in" aria-label="Perbesar Peta" class="flex size-11 sm:size-10 items-center justify-center text-ink hover:bg-surface-mint hover:text-primary font-bold text-base border-b border-gray-100 cursor-pointer">+</button>
+                            <button type="button" id="landing-zoom-out" aria-label="Perkecil Peta" class="flex size-11 sm:size-10 items-center justify-center text-ink hover:bg-surface-mint hover:text-primary font-bold text-base cursor-pointer">&minus;</button>
                         </div>
-                        <button type="button" id="landing-zoom-reset" aria-label="Pusatkan Peta" title="Pusatkan ke Kota Bogor" class="flex size-8 sm:size-9 cursor-pointer items-center justify-center rounded-xl bg-white/95 backdrop-blur-md text-ink shadow-float border border-gray-100 hover:bg-primary hover:text-white transition-colors">
-                            <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path stroke-linecap="round" d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+                        <button type="button" id="landing-zoom-reset" aria-label="Pusatkan Peta" title="Pusatkan ke Kota Bogor" class="flex size-11 sm:size-10 cursor-pointer items-center justify-center rounded-xl bg-white/95 backdrop-blur-md text-ink shadow-float border border-gray-100 hover:bg-primary hover:text-white transition-colors">
+                            <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path stroke-linecap="round" d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
                         </button>
                     </div>
                 </div>
@@ -673,13 +696,14 @@
                 {{-- Pill Badge Bawah Tengah ("Klik pin puskesmas di peta") --}}
                 <div class="hidden md:flex absolute bottom-5 left-1/2 -translate-x-1/2 z-20 items-center gap-2.5 rounded-full bg-white/95 backdrop-blur-md px-4 py-2 shadow-float border border-gray-100 text-xs font-bold text-ink">
                     <span class="flex size-5 items-center justify-center rounded-md bg-accent text-white">
-                        <svg class="size-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+                        <svg class="size-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
                     </span>
                     <span>Peta jalan interaktif · Klik pin untuk sorotan detail</span>
                 </div>
             </div>
         </div>
     </section>
+    </main>
 
     {{-- ================= TRANSISI GELOMBANG ORGANIK MENUJU FOOTER ================= --}}
     <div class="relative bg-white overflow-hidden leading-none select-none" aria-hidden="true">
@@ -696,7 +720,7 @@
     </div>
 
     {{-- ================= FOOTER PUSKESMAP (DESAIN MINIMALIS, SEMPIT & SENTRAL) ================= --}}
-    <footer class="relative bg-[#084747] text-white pt-4 sm:pt-6 pb-28 md:pb-8 overflow-hidden">
+    <footer class="relative bg-[#084747] text-white pt-4 sm:pt-6 pb-[calc(6.75rem+env(safe-area-inset-bottom))] md:pb-8 overflow-hidden">
         {{-- Ambient Glow Halus di Latar Footer --}}
         <div class="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 size-72 rounded-full bg-primary/20 blur-3xl" aria-hidden="true"></div>
 
@@ -734,14 +758,14 @@
 
                 {{-- 3. Navbar Tambahan (Yang Awalnya Memang di Paling Bawah) --}}
                 <div class="mt-6 sm:mt-7 w-full pt-5 border-t border-white/10 flex flex-col items-center justify-center gap-2.5 text-center">
-                    <nav aria-label="Navigasi Footer" class="flex flex-wrap items-center justify-center gap-x-6 sm:gap-x-8 gap-y-2 text-xs sm:text-[13px] font-medium text-white/70">
+                    <nav aria-label="Navigasi Footer" class="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-6 gap-y-1 text-xs sm:text-[13px] font-medium text-white/85">
                         @foreach ($footerLinks as $link)
-                            <a href="{{ $link['href'] }}" class="hover:text-white transition-colors">
+                            <a href="{{ $link['href'] }}" class="inline-flex min-h-11 items-center px-2 rounded-full hover:text-white transition-colors">
                                 {{ $link['label'] }}
                             </a>
                         @endforeach
                     </nav>
-                    <p class="text-[11px] sm:text-xs text-white/45">
+                    <p class="text-xs text-white/80">
                         &copy; {{ date('Y') }} PuskesMap Kota Bogor &middot; Sistem Pendukung Keputusan Spasial
                     </p>
                 </div>

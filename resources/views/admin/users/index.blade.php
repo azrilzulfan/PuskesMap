@@ -16,8 +16,8 @@
 
 <x-dashboard-shell
     title="Manajemen Pengguna - Admin PuskesMap"
-    greeting="Manajemen Akun & Role"
-    subtitle="Kelola akun internal Dinas Kesehatan dan Administrator (soft-deactivation menjaga audit_log)"
+    greeting="Manajemen Akun &amp; Hak Akses"
+    subtitle="Kelola akun internal Dinas Kesehatan dan Administrator (menonaktifkan akun tetap menjaga riwayat aktivitas)"
 >
     <div x-data="{
             isEditOpen: {{ $isEditOld ? 'true' : 'false' }},
@@ -68,13 +68,18 @@
                     </div>
                     <div>
                         <label for="role" class="block text-xs font-bold text-ink">Peran</label>
-                        <select id="role" name="role" required
-                                @if ($isCreateOld && $errors->has('role')) aria-invalid="true" aria-describedby="error-create-role" @endif
-                                class="mt-1.5 min-h-11 w-full rounded-xl border {{ $isCreateOld && $errors->has('role') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input px-3.5 py-2 text-sm text-ink focus:bg-white focus:border-primary">
-                            @foreach ($roles as $role)
-                                <option value="{{ $role->value }}" @selected($isCreateOld && old('role') === $role->value)>{{ $role->label() }}</option>
-                            @endforeach
-                        </select>
+                        <div class="relative mt-1.5">
+                            <select id="role" name="role" required
+                                    @if ($isCreateOld && $errors->has('role')) aria-invalid="true" aria-describedby="error-create-role" @endif
+                                    class="min-h-11 w-full appearance-none rounded-xl border {{ $isCreateOld && $errors->has('role') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input py-2 pl-3.5 pr-10 text-sm text-ink focus:bg-white focus:border-primary cursor-pointer">
+                                @foreach ($roles as $role)
+                                    <option value="{{ $role->value }}" @selected($isCreateOld && old('role') === $role->value)>{{ $role->label() }}</option>
+                                @endforeach
+                            </select>
+                            <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted" aria-hidden="true">
+                                <x-lucide-chevron-down class="size-4" />
+                            </span>
+                        </div>
                         @if ($isCreateOld)
                             @error('role')
                                 <p id="error-create-role" class="mt-1.5 text-xs font-semibold text-[#B42318]">{{ $message }}</p>
@@ -281,13 +286,18 @@
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
                             <label for="edit_role" class="block text-xs font-bold text-ink">Peran</label>
-                            <select id="edit_role" name="role" required x-model="editingUser.role"
-                                    @if ($isEditOld && $errors->has('role')) aria-invalid="true" aria-describedby="error-edit-role" @endif
-                                    class="mt-1.5 min-h-11 w-full rounded-xl border {{ $isEditOld && $errors->has('role') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input px-3.5 py-2.5 text-sm text-ink focus:bg-white focus:border-primary">
-                                @foreach ($roles as $role)
-                                    <option value="{{ $role->value }}">{{ $role->label() }}</option>
-                                @endforeach
-                            </select>
+                            <div class="relative mt-1.5">
+                                <select id="edit_role" name="role" required x-model="editingUser.role"
+                                        @if ($isEditOld && $errors->has('role')) aria-invalid="true" aria-describedby="error-edit-role" @endif
+                                        class="min-h-11 w-full appearance-none rounded-xl border {{ $isEditOld && $errors->has('role') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input py-2.5 pl-3.5 pr-10 text-sm text-ink focus:bg-white focus:border-primary cursor-pointer">
+                                    @foreach ($roles as $role)
+                                        <option value="{{ $role->value }}">{{ $role->label() }}</option>
+                                    @endforeach
+                                </select>
+                                <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted" aria-hidden="true">
+                                    <x-lucide-chevron-down class="size-4" />
+                                </span>
+                            </div>
                             @if ($isEditOld)
                                 @error('role')
                                     <p id="error-edit-role" class="mt-1.5 text-xs font-semibold text-[#B42318]">{{ $message }}</p>
@@ -297,13 +307,18 @@
 
                         <div>
                             <label for="edit_is_active" class="block text-xs font-bold text-ink">Status Akun</label>
-                            <select id="edit_is_active" name="is_active" x-model="editingUser.is_active"
-                                    :disabled="editingUser.is_self"
-                                    @if ($isEditOld && $errors->has('is_active')) aria-invalid="true" aria-describedby="error-edit-is_active" @endif
-                                    class="mt-1.5 min-h-11 w-full rounded-xl border {{ $isEditOld && $errors->has('is_active') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input px-3.5 py-2.5 text-sm text-ink focus:bg-white focus:border-primary disabled:bg-gray-200 disabled:text-gray-500 disabled:cursor-not-allowed">
-                                <option value="1">Aktif</option>
-                                <option value="0">Nonaktif</option>
-                            </select>
+                            <div class="relative mt-1.5">
+                                <select id="edit_is_active" name="is_active" x-model="editingUser.is_active"
+                                        :disabled="editingUser.is_self"
+                                        @if ($isEditOld && $errors->has('is_active')) aria-invalid="true" aria-describedby="error-edit-is_active" @endif
+                                        class="min-h-11 w-full appearance-none rounded-xl border {{ $isEditOld && $errors->has('is_active') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input py-2.5 pl-3.5 pr-10 text-sm text-ink focus:bg-white focus:border-primary disabled:bg-gray-200 disabled:text-gray-500 disabled:cursor-not-allowed cursor-pointer">
+                                    <option value="1">Aktif</option>
+                                    <option value="0">Nonaktif</option>
+                                </select>
+                                <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted" aria-hidden="true">
+                                    <x-lucide-chevron-down class="size-4" />
+                                </span>
+                            </div>
                             <template x-if="editingUser.is_self">
                                 <input type="hidden" name="is_active" value="1">
                             </template>

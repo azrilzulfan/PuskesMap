@@ -1,5 +1,5 @@
 @component('layouts.map', ['title' => 'Peta Interaktif Puskesmas Kota Bogor - PuskesMap'])
-    <main class="relative h-dvh w-screen overflow-hidden bg-[var(--surface)]">
+    <main id="main-content" tabindex="-1" class="relative h-dvh w-screen overflow-hidden bg-[var(--surface)]">
         {{-- Kanvas Peta Penuh OneMap & Kontrol Kanan --}}
         @include('map.partials.map-canvas')
 

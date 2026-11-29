@@ -63,7 +63,16 @@ export function initLandingPage() {
         const activateMobileDock = (target) => {
             if (!target) return;
             activeMobileDockLink = target;
-            mobileDockLinks.forEach((l) => l.classList.toggle('is-active', l === target));
+            mobileDockLinks.forEach((l) => {
+                const isTarget = l === target;
+                l.classList.toggle('is-active', isTarget);
+                if (isTarget) {
+                    const isRoute = Boolean(l.getAttribute('data-mobile-dock-route'));
+                    l.setAttribute('aria-current', isRoute ? 'page' : 'location');
+                } else {
+                    l.removeAttribute('aria-current');
+                }
+            });
             positionMobileDockNotch(target);
         };
 
@@ -243,10 +252,35 @@ export function initLandingPage() {
 
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const autoSpeed = reduceMotion ? 0 : 42; // px per detik ke kiri
+        const toggleMarqueeBtn = document.getElementById('btn-toggle-marquee');
+        const pauseIcon = document.getElementById('marquee-icon-pause');
+        const playIcon = document.getElementById('marquee-icon-play');
+        const toggleLabel = document.getElementById('marquee-toggle-label');
         let groupWidth = firstGroup.offsetWidth || 1;
         let offset = 0;
+        let isPausedByUser = reduceMotion;
         let isHovered = false;
         let isFocused = false;
+
+        const syncMarqueeToggleUI = () => {
+            if (!toggleMarqueeBtn) return;
+            toggleMarqueeBtn.setAttribute('aria-pressed', String(isPausedByUser));
+            toggleMarqueeBtn.setAttribute(
+                'aria-label',
+                isPausedByUser ? 'Putar gulir otomatis daftar puskesmas' : 'Jeda gulir otomatis daftar puskesmas'
+            );
+            pauseIcon?.classList.toggle('hidden', isPausedByUser);
+            playIcon?.classList.toggle('hidden', !isPausedByUser);
+            if (toggleLabel) {
+                toggleLabel.textContent = isPausedByUser ? 'Putar Gulir' : 'Jeda Gulir';
+            }
+        };
+
+        toggleMarqueeBtn?.addEventListener('click', () => {
+            isPausedByUser = !isPausedByUser;
+            syncMarqueeToggleUI();
+        });
+        syncMarqueeToggleUI();
         let isDragging = false;
         let hasCaptured = false;
         let didDrag = false;
@@ -377,6 +411,20 @@ export function initLandingPage() {
             }
         }, { passive: false });
 
+        marquee.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                offset -= 280;
+                velocity = 0;
+                render();
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                offset += 280;
+                velocity = 0;
+                render();
+            }
+        });
+
         const tick = (now) => {
             const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
             lastFrameTime = now;
@@ -388,7 +436,7 @@ export function initLandingPage() {
                     render();
                 } else {
                     velocity = 0;
-                    if (!isHovered && !isFocused && autoSpeed > 0) {
+                    if (!isPausedByUser && !isHovered && !isFocused && autoSpeed > 0) {
                         offset -= autoSpeed * dt;
                         render();
                     }
@@ -653,7 +701,10 @@ export function initLandingPage() {
 
         const closeAll = () => {
             popups.forEach((popup) => popup.classList.add('hidden'));
-            shapes.forEach((shape) => shape.classList.remove('is-active'));
+            shapes.forEach((shape) => {
+                shape.classList.remove('is-active');
+                shape.setAttribute('aria-expanded', 'false');
+            });
         };
 
         const open = (shape) => {
@@ -662,6 +713,7 @@ export function initLandingPage() {
             if (!popup) return;
 
             shape.classList.add('is-active');
+            shape.setAttribute('aria-expanded', 'true');
             popup.classList.remove('hidden');
 
             if (window.innerWidth < 640) {
@@ -844,7 +896,7 @@ function showEmptyLandingInfoCard() {
     if (tagsEl) {
         const resetBtn = document.createElement('button');
         resetBtn.type = 'button';
-        resetBtn.className = 'inline-flex h-7 cursor-pointer items-center rounded-full bg-surface-mint px-3 text-[11px] font-bold text-primary-dark transition-colors hover:bg-card-mint';
+        resetBtn.className = 'inline-flex min-h-11 cursor-pointer items-center rounded-full bg-surface-mint px-4 text-xs font-bold text-primary-dark transition-colors hover:bg-card-mint focus-visible:outline-2 focus-visible:outline-primary';
         resetBtn.textContent = 'Tampilkan Semua';
         resetBtn.addEventListener('click', () => {
             document.querySelector('[data-chip]')?.click();
@@ -903,17 +955,17 @@ function initLandingPreviewMap() {
         return L.divIcon({
             className: 'landing-street-pin',
             html: `
-                <div class="relative flex items-center justify-center size-10 transition-transform duration-200 hover:scale-125${enterCls}" style="transform: translate(-50%, -50%);">
+                <div class="relative flex items-center justify-center size-11 transition-transform duration-200 hover:scale-125${enterCls}" style="transform: translate(-50%, -50%);">
                     ${beacon}
-                    <span class="absolute inset-0 rounded-full" style="background:${halo};"></span>
+                    <span class="absolute inset-0.5 rounded-full" style="background:${halo};"></span>
                     <span class="relative flex size-6 items-center justify-center rounded-full border-2 border-white shadow-md text-white font-extrabold text-xs" style="background:${bg};">
                         +
                     </span>
                 </div>
             `,
-            iconSize: [40, 40],
-            iconAnchor: [20, 20],
-            popupAnchor: [0, -16],
+            iconSize: [44, 44],
+            iconAnchor: [22, 22],
+            popupAnchor: [0, -18],
         });
     };
 
@@ -959,6 +1011,7 @@ function initLandingPreviewMap() {
         const marker = L.marker([item.lat, item.lng], {
             icon: makeLandingPin(isInitialActive, item.igd, true),
             title: item.name,
+            alt: `${item.name}, Kecamatan ${item.district}${item.igd ? ', IGD 24 Jam' : ''}`,
             zIndexOffset: isInitialActive ? 250 : 0,
         }).addTo(map);
 
@@ -1053,12 +1106,19 @@ function initLandingPreviewMap() {
                 }
             });
 
+            const liveStatusEl = document.getElementById('landing-map-live-status');
             if (visibleCount > 0 && firstVisibleEntry) {
                 document.getElementById('info-card-official-link')?.classList.remove('hidden');
                 document.getElementById('info-card-peta-link')?.classList.remove('hidden');
                 highlightMarkerEntry(firstVisibleEntry, true, true);
+                if (liveStatusEl) {
+                    liveStatusEl.textContent = `Menampilkan ${visibleCount} puskesmas untuk filter ${chip.textContent.trim()}.`;
+                }
             } else {
                 showEmptyLandingInfoCard();
+                if (liveStatusEl) {
+                    liveStatusEl.textContent = `Tidak ada puskesmas yang cocok dengan filter ${chip.textContent.trim()}.`;
+                }
             }
         });
     });

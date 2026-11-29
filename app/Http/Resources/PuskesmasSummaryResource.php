@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Enums\WorkloadSpectrum;
 use App\Models\KunjunganPasien;
 use App\Models\Puskesmas;
+use App\Support\MapPayloadPresenter;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -35,6 +36,7 @@ class PuskesmasSummaryResource extends JsonResource
             'alamat' => $this->alamat,
             'kategori_layanan' => $this->kategori_layanan->value,
             'website_url' => $this->website_url,
+            'image_url' => MapPayloadPresenter::imageUrlFor($this->kode_puskesmas),
             'coordinates' => [
                 'latitude' => (float) $this->y_lat,
                 'longitude' => (float) $this->x_long,

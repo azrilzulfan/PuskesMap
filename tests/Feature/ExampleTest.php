@@ -16,6 +16,13 @@ test('landing page loads all 25 facilities from database with detail links and b
     $response = $this->get('/');
 
     $response->assertStatus(200)
+        ->assertSee('viewport-fit=cover', false)
+        ->assertSee('Lewati ke konten utama')
+        ->assertSee('id="main-content"', false)
+        ->assertSee('id="mobile-bottom-nav"', false)
+        ->assertSee('aria-current="location"', false)
+        ->assertSee('id="btn-toggle-marquee"', false)
+        ->assertSee('id="landing-map-live-status"', false)
         ->assertSee('Lihat Detail')
         ->assertSee(route('puskesmas.show', ['kode_puskesmas' => 'P3271060101'], false), false)
         ->assertSee('https://dinkes.kotabogor.go.id/puskesmas-tanah-sareal', false)

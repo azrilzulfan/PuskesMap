@@ -16,9 +16,9 @@
 @endif
 
 <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
-    {{-- Kolom Kiri (7 kolom): Identitas & Peta Koordinat --}}
+    {{-- Kolom Kiri (7 kolom): Identitas & Lokasi Peta --}}
     <section class="lg:col-span-7 space-y-5 rounded-[24px] bg-white p-6 shadow-[0_8px_24px_rgba(0,121,121,0.05)]">
-        <h2 class="border-b border-primary/10 pb-3 text-base font-extrabold text-ink">Identitas &amp; Lokasi Geodetik</h2>
+        <h2 class="border-b border-primary/10 pb-3 text-base font-extrabold text-ink">Identitas &amp; Lokasi Peta</h2>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
@@ -34,16 +34,21 @@
 
             <div>
                 <label for="kecamatan_id" class="block text-xs font-bold text-ink">Kecamatan</label>
-                <select id="kecamatan_id" name="kecamatan_id" required
-                        @error('kecamatan_id') aria-invalid="true" aria-describedby="error-kecamatan_id" @enderror
-                        class="mt-1.5 min-h-11 w-full rounded-xl border {{ $errors->has('kecamatan_id') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input px-3.5 py-2.5 text-sm text-ink transition focus:bg-white focus:border-primary">
-                    <option value="">Pilih Kecamatan...</option>
-                    @foreach ($districts as $district)
-                        <option value="{{ $district->id }}" @selected((int) old('kecamatan_id', $puskesmas->kecamatan_id ?? 0) === $district->id)>
-                            {{ $district->nama_kecamatan }}
-                        </option>
-                    @endforeach
-                </select>
+                <div class="relative mt-1.5">
+                    <select id="kecamatan_id" name="kecamatan_id" required
+                            @error('kecamatan_id') aria-invalid="true" aria-describedby="error-kecamatan_id" @enderror
+                            class="min-h-11 w-full appearance-none rounded-xl border {{ $errors->has('kecamatan_id') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input py-2.5 pl-3.5 pr-10 text-sm text-ink transition focus:bg-white focus:border-primary cursor-pointer">
+                        <option value="">Pilih Kecamatan...</option>
+                        @foreach ($districts as $district)
+                            <option value="{{ $district->id }}" @selected((int) old('kecamatan_id', $puskesmas->kecamatan_id ?? 0) === $district->id)>
+                                {{ $district->nama_kecamatan }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted" aria-hidden="true">
+                        <x-lucide-chevron-down class="size-4" />
+                    </span>
+                </div>
                 @error('kecamatan_id')
                     <p id="error-kecamatan_id" class="mt-1.5 text-xs font-semibold text-[#B42318]">{{ $message }}</p>
                 @enderror
@@ -71,7 +76,7 @@
             </div>
 
             <div>
-                <label for="y_lat" class="block text-xs font-bold text-ink">Latitude (y_lat)</label>
+                <label for="y_lat" class="block text-xs font-bold text-ink">Garis Lintang (Latitude)</label>
                 <input id="y_lat" name="y_lat" type="number" step="0.000001" required
                        value="{{ old('y_lat', $puskesmas->y_lat ?? '-6.595000') }}"
                        @error('y_lat') aria-invalid="true" aria-describedby="error-y_lat" @enderror
@@ -82,7 +87,7 @@
             </div>
 
             <div>
-                <label for="x_long" class="block text-xs font-bold text-ink">Longitude (x_long)</label>
+                <label for="x_long" class="block text-xs font-bold text-ink">Garis Bujur (Longitude)</label>
                 <input id="x_long" name="x_long" type="number" step="0.000001" required
                        value="{{ old('x_long', $puskesmas->x_long ?? '106.795000') }}"
                        @error('x_long') aria-invalid="true" aria-describedby="error-x_long" @enderror
@@ -108,10 +113,10 @@
         </div>
     </section>
 
-    {{-- Kolom Kanan (5 kolom): Layanan, Binaan UKM & Simpan --}}
+    {{-- Kolom Kanan (5 kolom): Layanan, Wilayah Binaan & Simpan --}}
     <aside class="lg:col-span-5 flex flex-col justify-between gap-5 rounded-[24px] bg-white p-6 shadow-[0_8px_24px_rgba(0,121,121,0.05)]">
         <div class="space-y-4">
-            <h2 class="border-b border-primary/10 pb-3 text-base font-extrabold text-ink">Layanan &amp; Binaan UKM</h2>
+            <h2 class="border-b border-primary/10 pb-3 text-base font-extrabold text-ink">Layanan &amp; Wilayah Binaan</h2>
 
             @php
                 $selectedCategory = (string) old('kategori_layanan', isset($puskesmas) ? $puskesmas->kategori_layanan->value : \App\Enums\ServiceCategory::NonRawatInap->value);
@@ -119,14 +124,19 @@
 
             <div>
                 <label for="kategori_layanan" class="block text-xs font-bold text-ink">Kategori Layanan</label>
-                <select id="kategori_layanan" name="kategori_layanan" required
-                        @error('kategori_layanan') aria-invalid="true" aria-describedby="error-kategori_layanan" @enderror
-                        class="mt-1.5 min-h-11 w-full rounded-xl border {{ $errors->has('kategori_layanan') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input px-3.5 py-2.5 text-sm text-ink transition focus:bg-white focus:border-primary">
-                    @foreach ($categories as $category)
-                        @continue($category === \App\Enums\ServiceCategory::RawatInap && $selectedCategory !== \App\Enums\ServiceCategory::RawatInap->value)
-                        <option value="{{ $category->value }}" @selected($selectedCategory === $category->value)>{{ $category->value }}</option>
-                    @endforeach
-                </select>
+                <div class="relative mt-1.5">
+                    <select id="kategori_layanan" name="kategori_layanan" required
+                            @error('kategori_layanan') aria-invalid="true" aria-describedby="error-kategori_layanan" @enderror
+                            class="min-h-11 w-full appearance-none rounded-xl border {{ $errors->has('kategori_layanan') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input py-2.5 pl-3.5 pr-10 text-sm text-ink transition focus:bg-white focus:border-primary cursor-pointer">
+                        @foreach ($categories as $category)
+                            @continue($category === \App\Enums\ServiceCategory::RawatInap && $selectedCategory !== \App\Enums\ServiceCategory::RawatInap->value)
+                            <option value="{{ $category->value }}" @selected($selectedCategory === $category->value)>{{ $category->value }}</option>
+                        @endforeach
+                    </select>
+                    <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted" aria-hidden="true">
+                        <x-lucide-chevron-down class="size-4" />
+                    </span>
+                </div>
                 @error('kategori_layanan')
                     <p id="error-kategori_layanan" class="mt-1.5 text-xs font-semibold text-[#B42318]">{{ $message }}</p>
                 @enderror

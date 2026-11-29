@@ -192,7 +192,8 @@ export function createFilterController({
             card.classList.toggle("bg-[var(--base)]", !isSelected);
 
             if (isSelected) {
-                card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+                card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
             }
         });
     };

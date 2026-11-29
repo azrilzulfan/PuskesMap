@@ -82,6 +82,8 @@ class MapPayloadPresenter
             $crowdStatus = $kunjungan?->status_kepadatan ?? CrowdStatus::Sedang;
             $counts = ($tenagaMedis ?? new TenagaMedis)->professionCounts();
 
+            $imagePath = self::imageFor($facility->kode_puskesmas);
+
             return [
                 'id' => $facility->id,
                 'code' => $facility->kode_puskesmas,
@@ -111,12 +113,60 @@ class MapPayloadPresenter
                 'psw_index' => WorkloadSpectrum::fromScore($pswScore)->value,
                 'psw_score' => $pswScore,
                 'color' => self::PASTEL_COLORS[$index % count(self::PASTEL_COLORS)],
-                'image' => self::FACILITY_IMAGES[$facility->kode_puskesmas] ?? null,
+                'image' => $imagePath,
+                'image_url' => $imagePath ? asset($imagePath) : null,
                 'distance' => number_format($distKm, 1, ',', '.').' km',
                 'official_url' => $facility->website_url ?? 'https://dinkes.kotabogor.go.id',
                 'detail_url' => route('puskesmas.show', ['kode_puskesmas' => $facility->kode_puskesmas]),
             ];
         })->all();
+    }
+
+    public static function imageFor(string $kodePuskesmas): ?string
+    {
+        $path = self::FACILITY_IMAGES[$kodePuskesmas] ?? null;
+        if ($path === null || ! is_file(public_path($path))) {
+            return null;
+        }
+
+        return $path;
+    }
+
+    public static function imageUrlFor(string $kodePuskesmas): ?string
+    {
+        $path = self::imageFor($kodePuskesmas);
+
+        return $path !== null ? asset($path) : null;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function galleryUrlsFor(string $kodePuskesmas): array
+    {
+        $primary = self::imageFor($kodePuskesmas);
+        if ($primary === null) {
+            return [];
+        }
+
+        $folder = dirname($primary);
+        $diskDir = public_path($folder);
+        if (! is_dir($diskDir)) {
+            return [asset($primary)];
+        }
+
+        $files = glob($diskDir.'/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', GLOB_BRACE) ?: [];
+        $urls = [asset($primary)];
+
+        foreach ($files as $file) {
+            $rel = $folder.'/'.basename($file);
+            if ($rel === $primary) {
+                continue;
+            }
+            $urls[] = asset($rel);
+        }
+
+        return array_values(array_unique($urls));
     }
 
     /**

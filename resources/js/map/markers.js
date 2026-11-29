@@ -1,4 +1,5 @@
 import L from "leaflet";
+import { drawStreetRoute } from "../shared/routing.js";
 import { escapeHtml } from "./utils.js";
 
 // SVG resmi Lucide (cross untuk poli reguler, heart-pulse untuk IGD 24 jam) tanpa mengimpor barrel lucide.
@@ -15,7 +16,8 @@ export function createMarkerManager({ map, puskesmasList, onSelectFacility }) {
     const itemById = new Map();
 
     let activeSpotlightId = null;
-    let geodesicLine = null;
+    const routeLayerGroup = L.layerGroup().addTo(map);
+    let routeController = null;
     let userMarker = null;
     let userRadiusCircle = null;
     let userAccuracyCircle = null;
@@ -34,9 +36,9 @@ export function createMarkerManager({ map, puskesmasList, onSelectFacility }) {
         const icon = L.divIcon({
             className: "custom-puskesmas-pin",
             html: `<div class="puskesmas-pin-badge ${variantClass} ${spotlightClass}">${svgMarkup}</div>`,
-            iconSize: [36, 36],
-            iconAnchor: [18, 18],
-            popupAnchor: [0, -18],
+            iconSize: [44, 44],
+            iconAnchor: [22, 22],
+            popupAnchor: [0, -22],
         });
 
         iconCache.set(key, icon);
@@ -97,24 +99,30 @@ export function createMarkerManager({ map, puskesmasList, onSelectFacility }) {
     };
 
     const drawGeodesicLineTo = (fromCoords, item) => {
-        if (geodesicLine) {
-            map.removeLayer(geodesicLine);
-            geodesicLine = null;
+        if (routeController) {
+            routeController.abort();
+            routeController = null;
         }
+        routeLayerGroup.clearLayers();
         if (!fromCoords || !item) return;
 
-        geodesicLine = L.polyline([fromCoords, [item.lat, item.lng]], {
+        routeController = new AbortController();
+        drawStreetRoute({
+            targetGroup: routeLayerGroup,
+            fromCoords,
+            toCoords: [item.lat, item.lng],
             color: "#067DCF",
-            weight: 2.5,
-            dashArray: "6, 8",
-        }).addTo(map);
+            weight: 4,
+            signal: routeController.signal,
+        });
     };
 
     const clearGeodesicLine = () => {
-        if (geodesicLine) {
-            map.removeLayer(geodesicLine);
-            geodesicLine = null;
+        if (routeController) {
+            routeController.abort();
+            routeController = null;
         }
+        routeLayerGroup.clearLayers();
     };
 
     const drawUserRadius = (coords, radiusMeters = 3000, fly = true) => {
@@ -211,6 +219,7 @@ export function createMarkerManager({ map, puskesmasList, onSelectFacility }) {
         const marker = L.marker([item.lat, item.lng], {
             icon: getPinIcon(Boolean(item.igd), false),
             title: item.name,
+            alt: `${item.name}, Kecamatan ${item.district}${item.igd ? ", IGD 24 Jam" : ""}`,
         }).addTo(map);
 
         marker.bindTooltip(item.name, {

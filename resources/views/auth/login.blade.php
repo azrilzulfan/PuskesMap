@@ -1,17 +1,18 @@
 @component('layouts.app', ['title' => 'Masuk - PuskesMap', 'bodyBg' => 'bg-[var(--surface)]'])
-    <div class="mx-auto flex min-h-dvh w-full max-w-[1200px] items-stretch gap-8 px-4 py-6 sm:px-6 lg:px-8">
-        {{-- Panel Ilustrasi Kota Bogor --}}
-        <aside class="relative hidden overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--base)] shadow-[var(--shadow-soft)] lg:block lg:w-[44%] lg:shrink-0">
+    <div class="relative flex min-h-dvh w-full items-center justify-center overflow-hidden px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-8">
+        {{-- Latar Ilustrasi Kota Bogor Full Screen --}}
+        <div class="pointer-events-none fixed inset-0 z-0" aria-hidden="true">
             <img
                 src="{{ asset('images/login-bg.png') }}"
                 alt="Ilustrasi Tugu Kujang Kota Bogor"
-                class="h-full w-full object-cover object-bottom"
+                class="h-full w-full object-cover object-center"
             >
-        </aside>
+            <div class="absolute inset-0 bg-gradient-to-br from-[#F4F7F6]/70 via-[#FFFFFF]/55 to-[#E8F4F2]/75 backdrop-blur-[2px]"></div>
+        </div>
 
         {{-- Panel Form Login --}}
-        <main class="flex flex-1 min-w-0 flex-col items-center justify-center py-6">
-            <div class="w-full max-w-[400px] rounded-[20px] border border-[var(--border)] bg-[var(--base)] p-6 shadow-[var(--shadow-soft)] sm:p-8">
+        <main id="main-content" tabindex="-1" class="relative z-10 flex w-full max-w-[400px] flex-col items-center justify-center">
+            <div class="w-full max-w-[400px] rounded-[20px] border border-[var(--border)] bg-[var(--base)]/95 p-6 shadow-[var(--shadow)] backdrop-blur-md sm:p-8">
                 <header>
                     <a href="{{ route('home') }}"
                        aria-label="Kembali ke Beranda PuskesMap"

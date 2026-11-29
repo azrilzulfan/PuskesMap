@@ -8,7 +8,7 @@
 <x-dashboard-shell
     title="Kelola Puskesmas - Admin PuskesMap"
     greeting="Manajemen Data Puskesmas"
-    subtitle="Kelola profil fasilitas, koordinat geodetik, kesiapan IGD 24 jam, Nakes, dan kunjungan"
+    subtitle="Kelola profil fasilitas, titik lokasi peta, kesiapan IGD 24 jam, tenaga kesehatan, dan kunjungan"
     :search-action="route('admin.puskesmas.index')"
     search-name="q"
     :search-value="$search"
@@ -73,7 +73,7 @@
 
         <article class="flex items-center justify-between gap-3 rounded-[22px] bg-gradient-to-br from-[#138282] via-primary to-primary-dark p-5 text-white shadow-[0_14px_30px_rgba(0,121,121,0.22)]">
             <div>
-                <p class="text-xs font-semibold text-white/80">Rata-rata PSW</p>
+                <p class="text-xs font-semibold text-white/80">Rata-rata Beban Kerja</p>
                 <p class="mt-1.5 text-2xl font-extrabold tracking-tight text-white tabular-nums">{{ number_format((float) $avgPsw, 2) }}</p>
             </div>
             <svg class="h-9 w-20 text-white/80 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 80 36" aria-hidden="true">
@@ -101,15 +101,20 @@
         </div>
         <div class="sm:col-span-4">
             <label for="kecamatan_id" class="block text-xs font-bold text-ink">Filter Kecamatan</label>
-            <select id="kecamatan_id" name="kecamatan_id"
-                    class="mt-1.5 min-h-11 w-full rounded-xl border border-[#7B8A97] bg-input px-3.5 py-2 text-sm text-ink transition focus:bg-white focus:border-primary">
-                <option value="">Semua Kecamatan</option>
-                @foreach ($districts as $district)
-                    <option value="{{ $district->id }}" @selected($selectedKecamatanId === $district->id)>
-                        {{ $district->nama_kecamatan }}
-                    </option>
-                @endforeach
-            </select>
+            <div class="relative mt-1.5">
+                <select id="kecamatan_id" name="kecamatan_id"
+                        class="min-h-11 w-full appearance-none rounded-xl border border-[#7B8A97] bg-input py-2 pl-3.5 pr-10 text-sm text-ink transition focus:bg-white focus:border-primary cursor-pointer">
+                    <option value="">Semua Kecamatan</option>
+                    @foreach ($districts as $district)
+                        <option value="{{ $district->id }}" @selected($selectedKecamatanId === $district->id)>
+                            {{ $district->nama_kecamatan }}
+                        </option>
+                    @endforeach
+                </select>
+                <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted" aria-hidden="true">
+                    <x-lucide-chevron-down class="size-4" />
+                </span>
+            </div>
         </div>
         <div class="sm:col-span-3 flex items-center gap-2">
             <button type="submit"
@@ -142,8 +147,8 @@
                         <th class="px-4 py-3.5">Nama Puskesmas</th>
                         <th class="px-4 py-3.5">Kecamatan</th>
                         <th class="px-4 py-3.5">Layanan</th>
-                        <th class="px-4 py-3.5 text-right">Nakes</th>
-                        <th class="px-4 py-3.5 text-right">Skor PSW</th>
+                        <th class="px-4 py-3.5 text-right">Tenaga Kes.</th>
+                        <th class="px-4 py-3.5 text-right">Beban Kerja</th>
                         <th class="px-6 py-3.5 text-right">Aksi</th>
                     </tr>
                 </thead>

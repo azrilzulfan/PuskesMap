@@ -60,9 +60,12 @@ test('komponen blade dasar sdss merender atribut aksesibilitas dan ikon lucide d
     $badgeHtml = Blade::render('<x-ui.badge variant="success">Buka</x-ui.badge>');
     expect($badgeHtml)->toContain('Buka');
 
-    $drawerHtml = Blade::render('<x-ui.drawer label="Panel Peta"><x-slot:header>PuskesMap</x-slot:header> Konten</x-ui.drawer>');
+    $drawerHtml = Blade::render('<x-ui.drawer id="test-drawer" label="Panel Peta"><x-slot:header>PuskesMap</x-slot:header> Konten</x-ui.drawer>');
     expect($drawerHtml)
         ->toContain('aria-label="Panel Peta"')
+        ->toContain('aria-controls="test-drawer-body"')
+        ->toContain('onTouchStart($event)')
+        ->toContain('overscroll-y-contain')
         ->toContain('PuskesMap');
 
     $modalHtml = Blade::render('<x-ui.modal name="detail" title="Detail Puskesmas">Isi dialog</x-ui.modal>');
@@ -81,4 +84,17 @@ test('komponen blade dasar sdss merender atribut aksesibilitas dan ikon lucide d
     expect($linkHtml)->toContain('px-0');
 
     expect(config('sdss.capacity.default_monthly'))->toBe(850);
+    expect(is_file(public_path('favicon.ico')))->toBeTrue()
+        ->and(filesize(public_path('favicon.ico')))->toBeGreaterThan(0);
+
+    $layoutHtml = Blade::render('<x-layout><main id="main-content">Konten</main></x-layout>');
+    expect($layoutHtml)
+        ->toContain('viewport-fit=cover')
+        ->toContain('Lewati ke konten utama')
+        ->toContain('href="#main-content"');
+
+    $bogorMapHtml = Blade::render('<x-bogor-map />');
+    expect($bogorMapHtml)
+        ->toContain('aria-expanded="false"')
+        ->toContain('min-h-11 min-w-11');
 });

@@ -93,6 +93,8 @@ class MapController extends Controller
 
         return view('puskesmas.show', [
             'facility' => $facility,
+            'facilityImageUrl' => MapPayloadPresenter::imageUrlFor($facility->kode_puskesmas),
+            'facilityGalleryUrls' => MapPayloadPresenter::galleryUrlsFor($facility->kode_puskesmas),
             'isOpenNow' => $operasional?->isOpenAt() ?? false,
             'hoursLabel' => $operasional?->formattedHoursLabel() ?? '07.30 – 14.00',
             'professionCounts' => $professionCounts,

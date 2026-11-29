@@ -29,6 +29,11 @@ test('map page returns successful response for public users', function () {
     $response->assertSee('data-filter-chip="buka_sekarang"', false);
     $response->assertSee('Buka Sekarang');
     $response->assertSee('id="gis-reset-view"', false);
+    $response->assertSee('viewport-fit=cover', false);
+    $response->assertSee('Lewati ke peta dan daftar puskesmas');
+    $response->assertSee('id="main-content"', false);
+    $response->assertSee('aria-controls="subtab-content-faskes"', false);
+    $response->assertSee('aria-controls="subtab-content-maut"', false);
     $response->assertSee('role="dialog"', false);
     $response->assertSee('aria-modal="true"', false);
     $response->assertDontSee('id="left-filter-panel"', false);
@@ -105,7 +110,7 @@ test('public map page hides pemda scenario and rawat inap filter while authentic
         ->assertSee('Evaluasi Pemda');
 });
 
-test('puskesmas detail page displays complete profile, 9 nakes, ukm metrics, and 12-month visit trend', function () {
+test('puskesmas detail page displays visitor-friendly profile, minimalist photo switcher, and available services', function () {
     $kecamatan = Kecamatan::factory()->create(['nama_kecamatan' => 'Tanah Sareal']);
 
     $facility = Puskesmas::factory()->create([
@@ -135,17 +140,23 @@ test('puskesmas detail page displays complete profile, 9 nakes, ukm metrics, and
     $response = $this->get(route('puskesmas.show', ['kode_puskesmas' => 'P3271060101']));
 
     $response->assertOk()
+        ->assertSee('viewport-fit=cover', false)
+        ->assertSee('Lewati ke konten utama')
+        ->assertSee('id="main-content"', false)
         ->assertSee('Puskesmas Tanah Sareal')
         ->assertSee('P3271060101')
         ->assertSee('Kec. Tanah Sareal')
         ->assertSee('0251-8312345')
         ->assertSee('https://dinkes.kotabogor.go.id/puskesmas-tanah-sareal', false)
-        ->assertSee('30')
-        ->assertSee('18')
-        ->assertSee('pl-4 text-left font-medium">Status</th>', false)
-        ->assertSee('Tabel 5', false)
-        ->assertSee('id="visitTrendChart"', false)
-        ->assertSee('id="visit-trend-data"', false);
+        ->assertSee('images/puskesmas/21_Tanah sereal/21.jpg', false)
+        ->assertSee('Foto sebelumnya')
+        ->assertSee('Foto selanjutnya')
+        ->assertSee('touch-pan-y', false)
+        ->assertSee('aria-live="polite"', false)
+        ->assertSee('Layanan Kesehatan Tersedia')
+        ->assertSee('Dokter Umum')
+        ->assertDontSee('id="visitTrendChart"', false)
+        ->assertDontSee('Indeks Beban Kerja');
 
     $this->get('/puskesmas/TIDAK_ADA')->assertNotFound();
 });

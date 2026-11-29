@@ -125,6 +125,7 @@
                       data-district-shape="{{ $id }}"
                       tabindex="0"
                       role="button"
+                      aria-expanded="false"
                       aria-label="Kecamatan {{ $district['name'] }}"
                       class="cursor-pointer outline-none transition-all duration-200 hover:brightness-95 focus-visible:brightness-90 [&.is-active]:fill-[#63bfb7] [&.is-active]:stroke-[#0b5c5c] [&.is-active]:stroke-[3.5]"/>
             @endforeach
@@ -278,14 +279,14 @@
              data-y="{{ round($district['cy'] / 1024 * 100, 2) }}"
              role="dialog"
              aria-label="Puskesmas di {{ $district['name'] }}"
-             class="absolute z-40 hidden w-max max-w-[240px] rounded-2xl bg-white/95 backdrop-blur-md px-4 py-3 text-left shadow-2xl border border-primary/20 transition-all duration-200">
-            <div class="flex items-center justify-between gap-4">
+             class="absolute z-40 hidden w-max max-w-[calc(100%-1.5rem)] sm:max-w-[240px] rounded-2xl bg-white/95 backdrop-blur-md px-4 py-3 text-left shadow-2xl border border-primary/20 transition-all duration-200">
+            <div class="flex items-center justify-between gap-3">
                 <div>
                     <h3 class="text-sm font-bold text-ink leading-tight">Kec. {{ $district['name'] }}</h3>
                     <span class="text-xs text-muted">{{ $districtCounts->get($district['name'], 0) }} Puskesmas terdata</span>
                 </div>
-                <button type="button" data-popup-close aria-label="Tutup" class="size-6 shrink-0 flex items-center justify-center rounded-full text-muted hover:bg-surface-mint transition-colors cursor-pointer">
-                    <svg class="size-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
+                <button type="button" data-popup-close aria-label="Tutup" class="inline-flex min-h-11 min-w-11 shrink-0 -mr-2 -my-1.5 items-center justify-center rounded-full text-muted hover:bg-surface-mint transition-colors cursor-pointer">
+                    <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
                 </button>
             </div>
         </div>

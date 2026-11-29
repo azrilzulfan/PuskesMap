@@ -123,7 +123,7 @@ export async function initAnalyticsCharts() {
         new Chart(gaugeCanvas, {
             type: 'doughnut',
             data: {
-                labels: ['Terlayani', 'Blankspot'],
+                labels: ['Terlayani', 'Belum Terjangkau'],
                 datasets: [
                     {
                         data: [coveredPct, blankspotPct],

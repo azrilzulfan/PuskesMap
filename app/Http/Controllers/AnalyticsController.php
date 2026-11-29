@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\JangkauanJalan;
 use App\Models\Kecamatan;
 use App\Models\KunjunganPasien;
 use App\Models\Puskesmas;
@@ -148,6 +149,20 @@ class AnalyticsController extends Controller
             $filters['buffer_km'],
             $filters['tahun'],
         );
+    }
+
+    public function sources(): View
+    {
+        return view('analytics.sources', [
+            'counts' => [
+                'kecamatan' => Kecamatan::query()->count(),
+                'puskesmas' => Puskesmas::query()->count(),
+                'kunjungan' => KunjunganPasien::query()->count(),
+                'zona_jalan' => JangkauanJalan::query()->count(),
+                'penduduk' => (int) Kecamatan::query()->sum('jumlah_penduduk'),
+            ],
+            'availableYears' => $this->availableYears(2025),
+        ]);
     }
 
     /**

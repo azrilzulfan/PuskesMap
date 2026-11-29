@@ -344,6 +344,12 @@ export function createGeolocationController({
 
     cancelPickBtn?.addEventListener("click", () => togglePickPointMode(false));
 
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && isPickPointMode) {
+            togglePickPointMode(false);
+        }
+    });
+
     map.on("click", (event) => {
         if (!isPickPointMode) return;
         togglePickPointMode(false);

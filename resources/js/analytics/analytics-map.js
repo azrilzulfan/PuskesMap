@@ -1,4 +1,11 @@
 import { escapeHtml } from '../map/utils.js';
+import { drawStreetRoute } from '../shared/routing.js';
+
+const POPUP_OPTIONS = {
+    maxWidth: 290,
+    autoPanPaddingTopLeft: [16, 60],
+    autoPanPaddingBottomRight: [16, 110],
+};
 
 const SPECTRUM_COLORS = {
     Tinggi: '#DC2626',
@@ -43,6 +50,8 @@ export function initAnalyticsMap() {
     let activeDistrictGeo = null;
     let pickMode = false;
     let selectedFacilityId = null;
+    let lastMautOrigin = null;
+    let lastMautRecs = [];
 
     let currentCoverage = config.coverage || {};
     let currentEquity = config.equity || {};
@@ -50,12 +59,14 @@ export function initAnalyticsMap() {
     let districtBoundaries = null;
     let allFacilityFeatures = [];
     let currentFacilityFeatures = [];
+    const pswMarkerById = new Map();
 
     const controllers = {
         coverage: null,
         roadAccess: null,
         jalanUtama: null,
         maut: null,
+        mautRoute: null,
         year: null,
         facilities: null,
     };
@@ -126,12 +137,27 @@ export function initAnalyticsMap() {
         zoomControl: true,
     });
 
+    // Pisahkan pane layer agar poligon cakupan/jalan tidak pernah menutupi klik pada titik Puskesmas.
+    const paneZIndexes = {
+        equityPane: 405,
+        coveragePane: 410,
+        roadAccessPane: 415,
+        jalanUtamaPane: 420,
+        routePane: 430,
+        pswMarkersPane: 445,
+        mautOverlayPane: 455,
+    };
+    Object.entries(paneZIndexes).forEach(([paneName, zIndex]) => {
+        const pane = map.createPane(paneName);
+        pane.style.zIndex = String(zIndex);
+    });
+
     const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19,
     });
 
-    // Pakai OSM dengan filter grayscale CSS agar Grey Lite bebas watermark API key.
+    // Pakai OSM dengan filter grayscale CSS agar mode abu-abu bebas watermark API key.
     const greyLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19,
@@ -146,6 +172,7 @@ export function initAnalyticsMap() {
         roadAccess: L.layerGroup(),
         jalanUtama: L.layerGroup(),
         pswMarkers: L.layerGroup().addTo(map),
+        mautRoute: L.layerGroup().addTo(map),
         mautOverlay: L.layerGroup().addTo(map),
     };
 
@@ -269,21 +296,21 @@ export function initAnalyticsMap() {
 
         if (els.legendTitle && els.legendPrimary) {
             if (pswActive) {
-                els.legendTitle.textContent = `Legenda PSW-Index (${activeYear})`;
+                els.legendTitle.textContent = `Legenda Beban Kerja (${activeYear})`;
                 els.legendPrimary.innerHTML = [
                     legendChip(SPECTRUM_COLORS.Tinggi, 'Tinggi (>= 0,70)'),
                     legendChip(SPECTRUM_COLORS.Ideal, 'Ideal (0,40–0,69)'),
                     legendChip(SPECTRUM_COLORS.Rendah, 'Rendah (< 0,40)'),
                 ].join('');
             } else if (equityActive) {
-                els.legendTitle.textContent = 'Legenda Ekuitas Kecamatan (1:30.000)';
+                els.legendTitle.textContent = 'Legenda Pemerataan Kecamatan (1:30.000)';
                 els.legendPrimary.innerHTML = [
-                    legendChip('#0A6663', 'Tercukupi (Defisit 0)', true),
-                    legendChip('#B54708', 'Defisit Fasilitas', true),
+                    legendChip('#0A6663', 'Tercukupi (Kurang 0)', true),
+                    legendChip('#B54708', 'Kurang Fasilitas', true),
                 ].join('');
             } else {
-                els.legendTitle.textContent = 'Legenda Peta Tematik';
-                els.legendPrimary.innerHTML = '<span class="text-[var(--text-muted)]">Aktifkan salah satu layer tematik untuk melihat simbol.</span>';
+                els.legendTitle.textContent = 'Legenda Peta Analisis';
+                els.legendPrimary.innerHTML = '<span class="text-[var(--text-muted)]">Aktifkan salah satu lapisan peta untuk melihat simbol.</span>';
             }
         }
 
@@ -294,12 +321,12 @@ export function initAnalyticsMap() {
         const extraItems = [];
         if (pswActive && equityActive) {
             extraItems.push(legendChip('#0A6663', 'Rasio Tercukupi', true));
-            extraItems.push(legendChip('#B54708', 'Rasio Defisit', true));
+            extraItems.push(legendChip('#B54708', 'Rasio Kurang', true));
         }
         if (coverageActive) {
-            const bufferKm = Number(els.coverageBufferSelect?.value || 1.5).toFixed(1);
-            extraItems.push(legendChip('#0A6663', `Terlayani ${bufferKm} km`, true));
-            extraItems.push(legendChip('#B42318', 'Blankspot', true));
+            const bufferKm = Number(els.coverageBufferSelect?.value || 1.5).toFixed(1).replace('.', ',');
+            extraItems.push(legendChip('#0A6663', `Terjangkau ${bufferKm} km`, true));
+            extraItems.push(legendChip('#B42318', 'Belum Terjangkau', true));
         }
         if (roadActive) {
             Object.entries(ROAD_COLORS).forEach(([label, color]) => {
@@ -307,7 +334,7 @@ export function initAnalyticsMap() {
             });
         }
         if (jalanActive) {
-            extraItems.push(legendChip('#4E5D6C', 'Ruas Jalan Utama OSM', true));
+            extraItems.push(legendChip('#4E5D6C', 'Ruas Jalan Utama', true));
         }
 
         if (extraItems.length > 0) {
@@ -338,6 +365,7 @@ export function initAnalyticsMap() {
         activeDistrictGeo = L.geoJSON(
             { type: 'FeatureCollection', features: featuresToDraw },
             {
+                pane: 'equityPane',
                 style: (feature) => {
                     const eq = equityByDistrict.get(Number(feature.properties?.id));
                     const hasDeficit = Number(eq?.deficit ?? 0) > 0;
@@ -359,13 +387,21 @@ export function initAnalyticsMap() {
                     const avgPsw = Number(eq?.avg_psw_score ?? 0).toFixed(2);
 
                     layer.bindPopup(
-                        `<div class="text-xs leading-relaxed">
+                        `<div class="p-3.5 pr-8 min-w-[210px] text-xs leading-relaxed">
                             <p class="font-bold text-[#111C24]">Kec. ${name}</p>
                             <p class="mt-1">Penduduk: <strong>${pop}</strong> jiwa</p>
-                            <p>Eksisting / Target: <strong>${existing} / ${target}</strong> (${deficit > 0 ? `Kurang ${deficit}` : 'Ideal'})</p>
-                            <p>Rata-rata PSW (${activeYear}): <strong>${avgPsw}</strong></p>
+                            <p>Tersedia / Target: <strong>${existing} / ${target}</strong> (${deficit > 0 ? `Kurang ${deficit}` : 'Ideal'})</p>
+                            <p>Rata-rata Beban (${activeYear}): <strong>${avgPsw}</strong></p>
                         </div>`,
+                        POPUP_OPTIONS,
                     );
+
+                    layer.on('click', (e) => {
+                        if (pickMode) {
+                            layer.closePopup();
+                            runMautSimulation(e.latlng.lat, e.latlng.lng);
+                        }
+                    });
                 },
             },
         ).addTo(groups.equity);
@@ -406,8 +442,23 @@ export function initAnalyticsMap() {
         els.selBox.classList.remove('hidden');
     }
 
+    function buildFacilityPopupHtml(props) {
+        const spectrum = props.spektrum_beban || 'Ideal';
+        const pswVal = Number(props.skor_psw ?? 0).toFixed(2);
+        const nakesVal = Number(props.persentase_kelengkapan_nakes ?? 0).toFixed(1);
+        const visitsVal = Number(props.total_pasien_bulanan ?? 0).toLocaleString('id-ID');
+
+        return `<div class="p-3.5 pr-8 min-w-[220px] text-xs leading-relaxed">
+            <p class="font-bold text-[#111C24]">${escapeHtml(props.nama_puskesmas || '-')}</p>
+            <p class="text-[#4E5D6C]">Kec. ${escapeHtml(props.nama_kecamatan || '-')}</p>
+            <p class="mt-1.5">Beban Kerja (${activeYear}): <strong>${pswVal}</strong> (${escapeHtml(spectrum)})</p>
+            <p>Tenaga Kes.: <strong>${nakesVal}%</strong> &middot; Pasien/bln: <strong>${visitsVal}</strong></p>
+        </div>`;
+    }
+
     function renderPswMarkers() {
         groups.pswMarkers.clearLayers();
+        pswMarkerById.clear();
         if (!els.togglePsw?.checked) {
             return;
         }
@@ -437,6 +488,7 @@ export function initAnalyticsMap() {
             const fillColor = SPECTRUM_COLORS[spectrum] || SPECTRUM_COLORS.Ideal;
 
             const marker = L.circleMarker([lat, lng], {
+                pane: 'pswMarkersPane',
                 radius: 8,
                 color: '#FFFFFF',
                 weight: 2,
@@ -444,20 +496,20 @@ export function initAnalyticsMap() {
                 fillOpacity: 0.95,
             });
 
-            marker.bindPopup(
-                `<div class="text-xs leading-relaxed">
-                    <p class="font-bold text-[#111C24]">${escapeHtml(props.nama_puskesmas || '-')}</p>
-                    <p class="text-[#4E5D6C]">Kec. ${escapeHtml(props.nama_kecamatan || '-')}</p>
-                    <p class="mt-1">PSW (${activeYear}): <strong>${Number(props.skor_psw ?? 0).toFixed(2)}</strong> (${escapeHtml(spectrum)})</p>
-                    <p>Nakes: <strong>${Number(props.persentase_kelengkapan_nakes ?? 0).toFixed(1)}%</strong> · Pasien/bln: <strong>${Number(props.total_pasien_bulanan ?? 0).toLocaleString('id-ID')}</strong></p>
-                </div>`,
-            );
+            marker.bindPopup(buildFacilityPopupHtml(props), POPUP_OPTIONS);
 
-            marker.on('click', () => {
+            marker.on('click', (e) => {
+                if (pickMode) {
+                    marker.closePopup();
+                    runMautSimulation(e.latlng.lat, e.latlng.lng);
+
+                    return;
+                }
                 showFacilityDetailBox(props);
             });
 
             marker.addTo(groups.pswMarkers);
+            pswMarkerById.set(Number(props.id), marker);
 
             if (selectedFacilityId !== null && Number(props.id) === selectedFacilityId && !els.selBox?.classList.contains('hidden')) {
                 showFacilityDetailBox(props);
@@ -499,6 +551,7 @@ export function initAnalyticsMap() {
 
     async function toggleCoverageLayer() {
         groups.coverage.clearLayers();
+        map.closePopup();
         if (!els.toggleCoverage?.checked) {
             if (map.hasLayer(groups.coverage)) {
                 map.removeLayer(groups.coverage);
@@ -509,13 +562,14 @@ export function initAnalyticsMap() {
         }
 
         const signal = nextSignal('coverage');
-        setLoading('Memuat layer cakupan...');
+        setLoading('Memuat lapisan jangkauan...');
         try {
             const payload = await fetchCoveragePayload(signal);
             currentCoverage = payload;
             updateCoverageKpis(payload);
 
             L.geoJSON(payload, {
+                pane: 'coveragePane',
                 style: (feature) => {
                     const isBlankspot = feature.properties?.layer === 'blankspot_zone';
 
@@ -528,12 +582,24 @@ export function initAnalyticsMap() {
                 },
                 onEachFeature: (feature, layer) => {
                     const isBlankspot = feature.properties?.layer === 'blankspot_zone';
-                    const title = isBlankspot ? 'Zona Blankspot' : 'Zona Terlayani';
+                    const title = isBlankspot ? 'Wilayah Belum Terjangkau' : 'Area Terjangkau';
                     const areaKm2 = Number(feature.properties?.area_km2 || 0).toFixed(2);
                     const districtLabel = feature.properties?.nama_kecamatan
                         ? `Kec. ${escapeHtml(feature.properties.nama_kecamatan)}`
                         : 'Kota Bogor';
-                    layer.bindPopup(`<p class="text-xs font-semibold">${title} · ${districtLabel} (${areaKm2} km&sup2;)</p>`);
+                    layer.bindPopup(
+                        `<div class="p-3.5 pr-8 min-w-[200px] text-xs leading-relaxed">
+                            <p class="font-bold text-[#111C24]">${title}</p>
+                            <p class="mt-0.5 text-[#4E5D6C]">${districtLabel} &middot; <strong>${areaKm2} km&sup2;</strong></p>
+                        </div>`,
+                        POPUP_OPTIONS,
+                    );
+                    layer.on('click', (e) => {
+                        if (pickMode) {
+                            layer.closePopup();
+                            runMautSimulation(e.latlng.lat, e.latlng.lng);
+                        }
+                    });
                 },
             }).addTo(groups.coverage);
 
@@ -544,12 +610,13 @@ export function initAnalyticsMap() {
             if (err?.name === 'AbortError') return;
             if (els.toggleCoverage) els.toggleCoverage.checked = false;
             updateLegend();
-            setLoading('Gagal muat cakupan');
+            setLoading('Gagal muat jangkauan');
         }
     }
 
     async function toggleRoadAccessLayer() {
         groups.roadAccess.clearLayers();
+        map.closePopup();
         if (!els.toggleRoadAccess?.checked) {
             if (map.hasLayer(groups.roadAccess)) {
                 map.removeLayer(groups.roadAccess);
@@ -571,6 +638,7 @@ export function initAnalyticsMap() {
             const payload = await res.json();
 
             L.geoJSON(payload, {
+                pane: 'roadAccessPane',
                 style: (feature) => {
                     const cat = feature.properties?.kategori_jangkauan || 'Sedang';
                     const color = ROAD_COLORS[cat] || '#2563EB';
@@ -585,12 +653,19 @@ export function initAnalyticsMap() {
                 onEachFeature: (feature, layer) => {
                     const props = feature.properties || {};
                     layer.bindPopup(
-                        `<div class="text-xs">
-                            <p class="font-bold">Akses Jalan: ${escapeHtml(props.kategori_jangkauan || '-')}</p>
-                            <p>Kecamatan: ${escapeHtml(props.nama_kecamatan || '-')}</p>
-                            <p>Jangkauan faskes ${Number(props.jangkauan_faskes || 0)} m · Jalan ${Number(props.jangkauan_jalan || 0)} m</p>
+                        `<div class="p-3.5 pr-8 min-w-[210px] text-xs leading-relaxed">
+                            <p class="font-bold text-[#111C24]">Akses Jalan: ${escapeHtml(props.kategori_jangkauan || '-')}</p>
+                            <p class="mt-0.5">Kecamatan: ${escapeHtml(props.nama_kecamatan || '-')}</p>
+                            <p>Jarak ke faskes ${Number(props.jangkauan_faskes || 0)} m &middot; Jalan ${Number(props.jangkauan_jalan || 0)} m</p>
                         </div>`,
+                        POPUP_OPTIONS,
                     );
+                    layer.on('click', (e) => {
+                        if (pickMode) {
+                            layer.closePopup();
+                            runMautSimulation(e.latlng.lat, e.latlng.lng);
+                        }
+                    });
                 },
             }).addTo(groups.roadAccess);
 
@@ -624,6 +699,8 @@ export function initAnalyticsMap() {
             const geojson = await res.json();
 
             L.geoJSON(geojson, {
+                pane: 'jalanUtamaPane',
+                interactive: false,
                 style: {
                     color: '#4E5D6C',
                     weight: 1.5,
@@ -669,6 +746,7 @@ export function initAnalyticsMap() {
 
     async function reloadYearData(newYear) {
         activeYear = Number(newYear);
+        map.closePopup();
         syncHeaderExportLinks();
         const signal = nextSignal('year');
         setLoading(`Memuat data tahun ${activeYear}...`);
@@ -724,6 +802,7 @@ export function initAnalyticsMap() {
     }
 
     async function refreshDistrictDependentData() {
+        map.closePopup();
         syncHeaderExportLinks();
         renderEquityLayer();
         renderPswMarkers();
@@ -769,6 +848,9 @@ export function initAnalyticsMap() {
 
     function setPickMode(enabled) {
         pickMode = Boolean(enabled);
+        if (pickMode) {
+            map.closePopup();
+        }
         if (els.pickBanner) {
             els.pickBanner.classList.toggle('hidden', !pickMode);
         }
@@ -777,33 +859,148 @@ export function initAnalyticsMap() {
         }
     }
 
+    function resolveFeaturePropsForMaut(id, fallbackRec = null) {
+        const matched = allFacilityFeatures.find((f) => Number(f.properties?.id) === Number(id));
+        if (matched?.properties) {
+            const props = { ...matched.properties };
+            const workloadProps = (currentWorkload?.features || []).find((f) => Number(f.properties?.id) === Number(id))?.properties;
+            if (workloadProps) {
+                props.skor_psw = workloadProps.skor_psw;
+                props.spektrum_beban = workloadProps.spektrum;
+            }
+
+            return props;
+        }
+
+        const f = fallbackRec?.facility;
+        if (!f) {
+            return null;
+        }
+
+        return {
+            id: Number(f.id),
+            kode_puskesmas: f.kode_puskesmas,
+            nama_puskesmas: f.nama_puskesmas,
+            nama_kecamatan: f.kecamatan?.nama_kecamatan || '-',
+            alamat: f.alamat || '-',
+            skor_psw: f.skor_psw,
+            spektrum_beban: f.spektrum_beban,
+            persentase_kelengkapan_nakes: f.tenaga_medis?.persentase_kelengkapan,
+            kategori_jumlah_nakes: f.tenaga_medis?.kategori_jumlah_nakes,
+            total_pasien_bulanan: f.kunjungan_terbaru?.total_pasien_bulanan,
+            status_kepadatan: f.kunjungan_terbaru?.status_kepadatan,
+        };
+    }
+
+    function focusMautFacility(id, lat, lng, fallbackRec = null, { rank = null, score = null, distanceKm = null } = {}) {
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+            return;
+        }
+
+        const resolvedProps = resolveFeaturePropsForMaut(id, fallbackRec);
+        if (resolvedProps) {
+            showFacilityDetailBox(resolvedProps);
+        }
+
+        // Tandai kartu MAUT yang sedang dipilih.
+        els.mautResults?.querySelectorAll('button[data-maut-id]').forEach((cardBtn) => {
+            const isSelected = Number(cardBtn.dataset.mautId) === Number(id);
+            cardBtn.classList.toggle('border-[var(--accent)]', isSelected);
+            cardBtn.classList.toggle('bg-[var(--accent-tint)]', isSelected);
+            cardBtn.classList.toggle('border-[var(--border)]', !isSelected);
+            cardBtn.classList.toggle('bg-[var(--base)]', !isSelected);
+        });
+
+        // Gambar rute jalan dari titik acuan simulasi menuju Puskesmas yang dipilih.
+        if (lastMautOrigin) {
+            const routeSignal = nextSignal('mautRoute');
+            drawStreetRoute({
+                targetGroup: groups.mautRoute,
+                fromCoords: [lastMautOrigin.lat, lastMautOrigin.lng],
+                toCoords: [lat, lng],
+                color: '#067DCF',
+                weight: 4,
+                pane: 'routePane',
+                signal: routeSignal,
+            });
+        }
+
+        const openTargetPopup = () => {
+            const existingMarker = pswMarkerById.get(Number(id));
+            if (existingMarker && map.hasLayer(existingMarker)) {
+                existingMarker.openPopup();
+                return;
+            }
+
+            const title = escapeHtml(resolvedProps?.nama_puskesmas || fallbackRec?.facility?.nama_puskesmas || 'Puskesmas');
+            const district = escapeHtml(resolvedProps?.nama_kecamatan || fallbackRec?.facility?.kecamatan?.nama_kecamatan || '-');
+            const rankBadge = rank ? `<span class="inline-block mb-1 rounded-full bg-[#E8F4F2] px-2 py-0.5 text-[10px] font-bold text-[#0A6663]">Rekomendasi #${rank}${score !== null ? ` · Skor ${Number(score).toFixed(3)}` : ''}</span>` : '';
+            const distLine = distanceKm !== null ? `<p class="mt-1">Jarak lurus: <strong>${Number(distanceKm).toFixed(2)} km</strong></p>` : '';
+
+            L.popup(POPUP_OPTIONS)
+                .setLatLng([lat, lng])
+                .setContent(
+                    `<div class="p-3.5 pr-8 min-w-[210px] text-xs leading-relaxed">
+                        ${rankBadge}
+                        <p class="font-bold text-[#111C24]">${title}</p>
+                        <p class="text-[#4E5D6C]">Kec. ${district}</p>
+                        ${distLine}
+                    </div>`,
+                )
+                .openOn(map);
+        };
+
+        let popupOpened = false;
+        const safeOpenTargetPopup = () => {
+            if (popupOpened) {
+                return;
+            }
+            popupOpened = true;
+            openTargetPopup();
+        };
+
+        map.flyTo([lat, lng], Math.max(map.getZoom(), 14), { duration: 0.55 });
+        map.once('moveend', safeOpenTargetPopup);
+        setTimeout(safeOpenTargetPopup, 620);
+    }
+
     async function runMautSimulation(lat, lng) {
         setPickMode(false);
+        map.closePopup();
         const signal = nextSignal('maut');
         const scenario = els.mautScenario?.value || 'pemda';
         const radiusRaw = els.mautRadius?.value;
         const radius = radiusRaw ? Number(radiusRaw) : null;
+        lastMautOrigin = { lat, lng };
+        lastMautRecs = [];
 
         if (els.mautResults) {
-            els.mautResults.innerHTML = '<p class="rounded-xl bg-[#f7fbfa] p-3 text-xs font-medium text-[var(--accent)]">Menghitung peringkat MAUT...</p>';
+            els.mautResults.innerHTML = '<p class="rounded-xl bg-[#f7fbfa] p-3 text-xs font-medium text-[var(--accent)]">Menghitung rekomendasi prioritas...</p>';
         }
 
+        groups.mautRoute.clearLayers();
         groups.mautOverlay.clearLayers();
         L.circleMarker([lat, lng], {
+            pane: 'mautOverlayPane',
             radius: 7,
             color: '#FFFFFF',
             weight: 2,
             fillColor: '#067DCF',
             fillOpacity: 1,
-        }).bindPopup('<p class="text-xs font-semibold">Titik Simulasi MAUT</p>').addTo(groups.mautOverlay);
+        }).bindPopup(
+            '<div class="p-3 pr-8 text-xs font-semibold">Titik Acuan Simulasi</div>',
+            POPUP_OPTIONS,
+        ).addTo(groups.mautOverlay);
 
         if (radius) {
             L.circle([lat, lng], {
+                pane: 'mautOverlayPane',
                 radius,
                 color: '#067DCF',
                 weight: 1.5,
                 fillColor: '#067DCF',
                 fillOpacity: 0.08,
+                interactive: false,
             }).addTo(groups.mautOverlay);
         }
 
@@ -826,10 +1023,11 @@ export function initAnalyticsMap() {
 
             const body = await res.json();
             if (!res.ok) {
-                throw new Error(body?.message || 'Titik berada di luar jangkauan atau gagal menghitung MAUT.');
+                throw new Error(body?.message || 'Titik berada di luar wilayah Kota Bogor atau gagal menghitung rekomendasi.');
             }
 
             const recs = Array.isArray(body?.recommendations) ? body.recommendations : [];
+            lastMautRecs = recs;
             if (!els.mautResults) {
                 return;
             }
@@ -849,32 +1047,36 @@ export function initAnalyticsMap() {
                 const pswScore = Number(f.skor_psw ?? 0).toFixed(2);
                 const nakesPct = Number(f.tenaga_medis?.persentase_kelengkapan ?? 0).toFixed(1);
 
-                return `<button type="button" data-maut-id="${Number(f.id)}" data-lat="${Number(f.coordinates?.latitude || lat)}" data-lng="${Number(f.coordinates?.longitude || lng)}"
+                return `<button type="button" data-maut-id="${Number(f.id)}" data-maut-rank="${rank}" data-maut-score="${mautScore}" data-maut-dist="${distKm}" data-lat="${Number(f.coordinates?.latitude || lat)}" data-lng="${Number(f.coordinates?.longitude || lng)}"
                     class="w-full min-h-11 rounded-[16px] border border-[var(--border)] bg-[var(--base)] p-3 text-left transition hover:border-[var(--accent)] hover:bg-[var(--accent-tint)] cursor-pointer">
                     <div class="flex items-center justify-between gap-2">
                         <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${rank === 1 ? 'bg-[var(--warm-tint)] text-[var(--warm)]' : 'bg-[var(--accent-tint)] text-[var(--accent)]'}">#${rank} · Skor ${mautScore}</span>
                         <span class="text-xs font-semibold text-[var(--text-muted)] tabular-nums">${distKm} km</span>
                     </div>
                     <p class="mt-1.5 text-xs font-semibold text-[var(--text)]">${escapeHtml(f.nama_puskesmas || '-')}</p>
-                    <p class="mt-0.5 text-[11px] text-[var(--text-muted)]">PSW ${pswScore} · Nakes ${nakesPct}%</p>
+                    <p class="mt-0.5 text-[11px] text-[var(--text-muted)]">Beban Kerja ${pswScore} · Tenaga Kes. ${nakesPct}%</p>
                 </button>`;
             }).join('');
 
-            const top = recs[0]?.facility;
+            const topRec = recs[0];
+            const top = topRec?.facility;
             if (top?.coordinates) {
-                map.flyTo([Number(top.coordinates.latitude), Number(top.coordinates.longitude)], 14, { duration: 0.6 });
-                L.polyline(
-                    [
-                        [lat, lng],
-                        [Number(top.coordinates.latitude), Number(top.coordinates.longitude)],
-                    ],
-                    { color: '#067DCF', weight: 2, dashArray: '6 4' },
-                ).addTo(groups.mautOverlay);
+                focusMautFacility(
+                    Number(top.id),
+                    Number(top.coordinates.latitude),
+                    Number(top.coordinates.longitude),
+                    topRec,
+                    {
+                        rank: Number(topRec.rank ?? 1),
+                        score: Number(topRec.score ?? 0),
+                        distanceKm: Number(topRec.distance_km ?? 0),
+                    },
+                );
             }
         } catch (err) {
             if (err?.name === 'AbortError') return;
             if (els.mautResults) {
-                els.mautResults.innerHTML = `<p role="alert" class="text-xs font-medium text-[var(--error)]">${escapeHtml(err?.message || 'Gagal menjalankan simulasi MAUT.')}</p>`;
+                els.mautResults.innerHTML = `<p role="alert" class="text-xs font-medium text-[var(--error)]">${escapeHtml(err?.message || 'Gagal menjalankan rekomendasi prioritas.')}</p>`;
             }
         }
     }
@@ -930,13 +1132,11 @@ export function initAnalyticsMap() {
         const lat = Number(btn.dataset.lat);
         const lng = Number(btn.dataset.lng);
         const id = Number(btn.dataset.mautId);
-        if (Number.isFinite(lat) && Number.isFinite(lng)) {
-            map.flyTo([lat, lng], 15, { duration: 0.5 });
-        }
-        const matched = currentFacilityFeatures.find((f) => Number(f.properties?.id) === id);
-        if (matched?.properties) {
-            showFacilityDetailBox(matched.properties);
-        }
+        const rank = btn.dataset.mautRank ? Number(btn.dataset.mautRank) : null;
+        const score = btn.dataset.mautScore ? Number(btn.dataset.mautScore) : null;
+        const dist = btn.dataset.mautDist ? Number(btn.dataset.mautDist) : null;
+        const matchedRec = lastMautRecs.find((item) => Number(item.facility?.id) === id) || null;
+        focusMautFacility(id, lat, lng, matchedRec, { rank, score, distanceKm: dist });
     });
 
     els.btnCloseSelBox?.addEventListener('click', () => {
@@ -951,10 +1151,13 @@ export function initAnalyticsMap() {
 
     els.btnReset?.addEventListener('click', () => {
         abortAllPending();
+        map.closePopup();
         setPickMode(false);
         selectedDistrict = '';
         hasExplicitBuffer = false;
         selectedFacilityId = null;
+        lastMautOrigin = null;
+        lastMautRecs = [];
 
         if (els.districtSelect) els.districtSelect.value = '';
         if (els.coverageBufferSelect) els.coverageBufferSelect.value = '1.5';
@@ -963,12 +1166,15 @@ export function initAnalyticsMap() {
         if (els.toggleCoverage) els.toggleCoverage.checked = false;
         if (els.toggleRoadAccess) els.toggleRoadAccess.checked = false;
         if (els.toggleJalanUtama) els.toggleJalanUtama.checked = false;
-        if (els.mautResults) els.mautResults.innerHTML = '';
+        if (els.mautResults) {
+            els.mautResults.innerHTML = '<p class="rounded-xl bg-[#f7fbfa] p-3 text-muted">Belum ada simulasi dijalankan. Klik titik Puskesmas di peta atau jalankan rekomendasi.</p>';
+        }
         els.selBox?.classList.add('hidden');
 
         groups.coverage.clearLayers();
         groups.roadAccess.clearLayers();
         groups.jalanUtama.clearLayers();
+        groups.mautRoute.clearLayers();
         groups.mautOverlay.clearLayers();
 
         syncHeaderExportLinks();

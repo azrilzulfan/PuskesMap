@@ -34,6 +34,13 @@
             'visible' => true,
         ],
         [
+            'label' => 'Sumber Data',
+            'href' => route('analitik.sumber-data'),
+            'active' => request()->routeIs('analitik.sumber-data'),
+            'icon' => 'database',
+            'visible' => true,
+        ],
+        [
             'label' => 'Kelola Puskesmas',
             'href' => route('admin.puskesmas.index'),
             'active' => request()->routeIs('admin.puskesmas.*') || request()->routeIs('admin.operasional.*') || request()->routeIs('admin.kunjungan.*'),
@@ -41,14 +48,14 @@
             'visible' => (bool) $user?->isAdmin(),
         ],
         [
-            'label' => 'Pengguna & Role',
+            'label' => 'Pengguna & Hak Akses',
             'href' => route('admin.users.index'),
             'active' => request()->routeIs('admin.users.*'),
             'icon' => 'users',
             'visible' => (bool) $user?->isAdmin(),
         ],
         [
-            'label' => 'Audit Log',
+            'label' => 'Riwayat Aktivitas',
             'href' => route('admin.audit-log.index'),
             'active' => request()->routeIs('admin.audit-log.*'),
             'icon' => 'shield',
@@ -74,11 +81,6 @@
                 </a>
 
                 <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                    <a href="{{ route('analitik.peta') }}"
-                       aria-label="Peta Spasial Internal"
-                       class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 sm:px-3.5 py-2 text-[11px] sm:text-xs font-bold transition {{ request()->routeIs('analitik.peta') ? 'bg-ink text-white' : 'bg-primary-dark text-white hover:opacity-95' }}">
-                        Peta<span class="hidden min-[360px]:inline">&nbsp;Internal</span>
-                    </a>
                     <button type="button"
                             @click="mobileOpen = !mobileOpen"
                             :aria-expanded="mobileOpen.toString()"
@@ -182,6 +184,13 @@
                                     @case('map')
                                         <svg class="size-[19px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+                                        </svg>
+                                        @break
+                                    @case('database')
+                                        <svg class="size-[19px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                            <ellipse cx="12" cy="5" rx="8" ry="3"/>
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 5v14c0 1.657 3.582 3 8 3s8-1.343 8-3V5"/>
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 12c0 1.657 3.582 3 8 3s8-1.343 8-3"/>
                                         </svg>
                                         @break
                                 @endswitch

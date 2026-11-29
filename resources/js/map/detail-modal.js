@@ -8,6 +8,7 @@ export function createDetailModalController({
     onFloatingCardClosed,
 }) {
     const floatCardEl = document.getElementById("map-floating-card");
+    const floatImageEl = document.getElementById("float-card-image");
     const badgeEl = document.getElementById("float-card-badge");
     const nameEl = document.getElementById("float-card-name");
     const subEl = document.getElementById("float-card-sub");
@@ -18,10 +19,29 @@ export function createDetailModalController({
     const closeFloatCardBtn = document.getElementById("btn-close-float-card");
 
     const modalEl = document.getElementById("modal-faskes-detail");
+    const mainContentEl = document.getElementById("main-content");
+    const modalImageWrapEl = document.getElementById("modal-image-wrap");
+    const modalImageEl = document.getElementById("modal-image");
     const modalCloseBtn = document.getElementById("btn-close-modal");
 
     let activeFloatingItemId = null;
     let previousFocusEl = null;
+
+    const getFocusableElements = () => {
+        if (!modalEl) return [];
+        const selector =
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+        return Array.from(modalEl.querySelectorAll(selector)).filter(
+            (el) => !el.classList.contains("hidden") && el.offsetParent !== null,
+        );
+    };
+
+    const resolveImageUrl = (item) => {
+        if (!item) return "";
+        if (item.image_url) return item.image_url;
+        if (item.image) return item.image.startsWith("/") ? item.image : `/${item.image}`;
+        return "";
+    };
 
     const showFloatingCard = (item, badgeText = "Terpilih") => {
         if (!floatCardEl || !item) return;
@@ -32,6 +52,18 @@ export function createDetailModalController({
         const refCoords = getReferenceCoords();
         const distKm = getDistanceKm(refCoords[0], refCoords[1], item.lat, item.lng);
         const isOpenNow = isFacilityOpenNow(item);
+        const imageUrl = resolveImageUrl(item);
+
+        if (floatImageEl) {
+            if (imageUrl) {
+                floatImageEl.src = imageUrl;
+                floatImageEl.alt = `Foto ${item.name || "Puskesmas"}`;
+                floatImageEl.classList.remove("hidden");
+            } else {
+                floatImageEl.removeAttribute("src");
+                floatImageEl.classList.add("hidden");
+            }
+        }
 
         if (badgeEl) badgeEl.textContent = badgeText;
         if (nameEl) nameEl.textContent = item.name || "-";
@@ -82,12 +114,14 @@ export function createDetailModalController({
             document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
         const codeEl = document.getElementById("modal-code");
+        const districtEl = document.getElementById("modal-district");
         const modalNameEl = document.getElementById("modal-name");
         const addressEl = document.getElementById("modal-address");
         const phoneEl = document.getElementById("modal-phone");
         const hoursEl = document.getElementById("modal-hours");
-        const posyanduEl = document.getElementById("modal-posyandu");
-        const schoolEl = document.getElementById("modal-school");
+        const crowdEl = document.getElementById("modal-crowd");
+        const distanceEl = document.getElementById("modal-distance");
+        const igdNoteEl = document.getElementById("modal-igd-note");
         const officialLink = document.getElementById("modal-official-link");
         const fullProfileLink = document.getElementById("modal-full-profile-link");
         const routeLink = document.getElementById("modal-route-link");
@@ -95,13 +129,58 @@ export function createDetailModalController({
         const nakesBadge = document.getElementById("modal-nakes-badge");
         const nakesGrid = document.getElementById("modal-nakes-grid");
 
-        if (codeEl) codeEl.textContent = item.code || "-";
+        if (codeEl) codeEl.textContent = item.code || "";
+        if (districtEl) districtEl.textContent = `Kec. ${item.district || "Kota Bogor"}`;
         if (modalNameEl) modalNameEl.textContent = item.name || "-";
+
+        const modalImageUrl = resolveImageUrl(item);
+        if (modalImageWrapEl && modalImageEl) {
+            if (modalImageUrl) {
+                modalImageEl.src = modalImageUrl;
+                modalImageEl.alt = `Foto ${item.name || "Puskesmas"}`;
+                modalImageWrapEl.classList.remove("hidden");
+            } else {
+                modalImageEl.removeAttribute("src");
+                modalImageWrapEl.classList.add("hidden");
+            }
+        }
         if (addressEl) addressEl.textContent = item.address || "-";
-        if (phoneEl) phoneEl.textContent = item.phone || "-";
+        if (phoneEl) {
+            const phoneText = item.phone || "-";
+            phoneEl.textContent = phoneText;
+            const digitsOnly = String(phoneText).replace(/[^0-9+]/g, "");
+            if (digitsOnly.length >= 6) {
+                phoneEl.setAttribute("href", `tel:${digitsOnly}`);
+            } else {
+                phoneEl.removeAttribute("href");
+            }
+        }
         if (hoursEl) hoursEl.textContent = item.hours || "-";
-        if (posyanduEl) posyanduEl.textContent = String(item.posyandu_count ?? 0);
-        if (schoolEl) schoolEl.textContent = String(item.school_count ?? 0);
+
+        const refCoords = getReferenceCoords();
+        const distKm = getDistanceKm(refCoords[0], refCoords[1], item.lat, item.lng);
+        const isOpenNow = isFacilityOpenNow(item);
+
+        if (distanceEl) {
+            distanceEl.textContent = formatKm(distKm);
+        }
+
+        if (crowdEl) {
+            const crowdLabel = item.crowd || item.crowd_status || "Sedang";
+            const crowdHint =
+                crowdLabel === "Sepi"
+                    ? "Sepi (Antrean lengang)"
+                    : crowdLabel === "Ramai" || crowdLabel === "Padat"
+                      ? "Ramai (Cukup padat)"
+                      : "Sedang (Normal)";
+            crowdEl.textContent = crowdHint;
+        }
+
+        if (igdNoteEl) {
+            igdNoteEl.textContent = item.igd
+                ? "Tersedia layanan Gawat Darurat (IGD) siaga 24 jam setiap hari."
+                : "Melayani pemeriksaan poli rawat jalan sesuai jam operasional puskesmas.";
+        }
 
         if (officialLink) {
             officialLink.href = item.official_url || "https://dinkes.kotabogor.go.id";
@@ -114,41 +193,71 @@ export function createDetailModalController({
             routeLink.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(item.lat)},${encodeURIComponent(item.lng)}`;
         }
 
-        const refCoords = getReferenceCoords();
-        const distKm = getDistanceKm(refCoords[0], refCoords[1], item.lat, item.lng);
-        const isOpenNow = isFacilityOpenNow(item);
-
         if (tagsContainer) {
-            const statusClass = isOpenNow
-                ? "text-[var(--success)]"
-                : "text-[var(--text-muted)]";
-            const statusLabel = isOpenNow ? "Sedang Buka" : "Tutup";
+            const statusBg = isOpenNow
+                ? "bg-[var(--success-tint)] text-[var(--success)]"
+                : "bg-[#f4f7f6] text-[var(--text-muted)]";
+            const statusLabel = isOpenNow ? "Sedang Buka" : "Sedang Tutup";
 
             tagsContainer.innerHTML = `
-                <span class="rounded-full bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--text)] tabular-nums">${formatKm(distKm)}</span>
-                <span class="rounded-full bg-[var(--surface)] px-3 py-1 text-xs font-medium ${statusClass}">${statusLabel}</span>
-                ${item.igd ? '<span class="rounded-full bg-[var(--error-tint)] px-3 py-1 text-xs font-medium text-[var(--error)]">IGD 24 Jam</span>' : ""}
+                <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold ${statusBg}">${statusLabel}</span>
+                ${
+                    item.igd
+                        ? '<span class="rounded-full bg-[var(--error-tint)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--error)]">IGD 24 Jam</span>'
+                        : '<span class="rounded-full bg-[#f4f7f6] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-muted)]">Poli Reguler</span>'
+                }
             `;
         }
 
-        if (nakesBadge) {
-            nakesBadge.textContent = `${item.nakes_score ?? 0}% Lengkap`;
-        }
+        const friendlyServiceLabels = {
+            Dokter: "Dokter Umum",
+            "Dokter Gigi": "Dokter Gigi",
+            Perawat: "Perawat",
+            Bidan: "Bidan / KIA",
+            Farmasi: "Apotek / Obat",
+            "Tenaga Gizi": "Konsultasi Gizi",
+            ATLM: "Laboratorium",
+            "Tenaga Kesmas": "Promosi Kesehatan",
+            "Tenaga Kesling": "Kesehatan Lingkungan",
+        };
 
-        if (nakesGrid && item.nakes_details) {
-            nakesGrid.innerHTML = Object.entries(item.nakes_details)
-                .map(
-                    ([profesi, jumlah]) => `
-                        <div class="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5">
-                            <span class="block text-xs text-[var(--text-muted)]">${escapeHtml(profesi)}</span>
-                            <strong class="mt-0.5 block text-sm font-semibold text-[var(--text)] tabular-nums">${escapeHtml(jumlah)} staf</strong>
-                        </div>
-                    `,
-                )
-                .join("");
+        if (item.nakes_details) {
+            const entries = Object.entries(item.nakes_details);
+            const availableEntries = entries.filter(([, jumlah]) => Number(jumlah) > 0);
+            const unavailableEntries = entries.filter(([, jumlah]) => Number(jumlah) <= 0);
+
+            if (nakesBadge) {
+                nakesBadge.textContent =
+                    unavailableEntries.length === 0
+                        ? "Semua Layanan Tersedia"
+                        : `${availableEntries.length} dari ${entries.length} Layanan Tersedia`;
+            }
+
+            if (nakesGrid) {
+                const availableChips = availableEntries.map(([profesi]) => {
+                    const label = friendlyServiceLabels[profesi] || profesi;
+                    return `<span class="inline-flex items-center gap-1.5 rounded-full bg-surface-mint px-3 py-1.5 text-xs font-bold text-primary-dark">
+                        <span class="size-1.5 rounded-full bg-[var(--success)]" aria-hidden="true"></span>
+                        <span>${escapeHtml(label)}</span>
+                    </span>`;
+                });
+
+                const unavailableChips = unavailableEntries.map(([profesi]) => {
+                    const label = friendlyServiceLabels[profesi] || profesi;
+                    return `<span class="inline-flex items-center gap-1.5 rounded-full bg-[#f4f7f6] px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] line-through decoration-[var(--text-muted)]/50">
+                        <span>${escapeHtml(label)}</span>
+                    </span>`;
+                });
+
+                nakesGrid.innerHTML = [...availableChips, ...unavailableChips].join("");
+            }
         }
 
         modalEl.classList.remove("hidden");
+        if (mainContentEl) {
+            mainContentEl.setAttribute("inert", "");
+            mainContentEl.setAttribute("aria-hidden", "true");
+        }
         requestAnimationFrame(() => modalCloseBtn?.focus());
     };
 
@@ -157,6 +266,10 @@ export function createDetailModalController({
             return;
         }
         modalEl.classList.add("hidden");
+        if (mainContentEl) {
+            mainContentEl.removeAttribute("inert");
+            mainContentEl.removeAttribute("aria-hidden");
+        }
         const returnTarget = previousFocusEl;
         previousFocusEl = null;
         if (returnTarget && typeof returnTarget.focus === "function" && returnTarget.isConnected) {
@@ -178,8 +291,28 @@ export function createDetailModalController({
         }
     });
     document.addEventListener("keydown", (event) => {
+        if (!modalEl || modalEl.classList.contains("hidden")) return;
+
         if (event.key === "Escape") {
+            event.preventDefault();
             closeDetailModal();
+            return;
+        }
+
+        if (event.key === "Tab") {
+            const focusables = getFocusableElements();
+            if (focusables.length === 0) return;
+
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+
+            if (event.shiftKey && (document.activeElement === first || !modalEl.contains(document.activeElement))) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
         }
     });
 

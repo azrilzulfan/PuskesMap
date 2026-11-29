@@ -41,6 +41,9 @@
 .user-location-pin {
   background: transparent !important;
   border: none !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
 }
 
 .custom-puskesmas-pin:focus-visible {

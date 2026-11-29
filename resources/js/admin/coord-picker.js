@@ -127,7 +127,7 @@ export function initAdminCoordPicker() {
         }
 
         if (featuresWithGeom.length === 0) {
-            statusEl.textContent = 'Pratinjau siap; validasi poligon ST_Contains dilakukan saat menyimpan.';
+            statusEl.textContent = 'Pratinjau siap; validasi batas wilayah dilakukan saat menyimpan.';
             statusEl.className = 'mt-2 text-xs text-[var(--text-muted)]';
 
             return;

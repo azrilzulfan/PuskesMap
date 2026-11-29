@@ -54,7 +54,9 @@ test('dinkes dashboard and analysis apis return postgis coverage, equity, worklo
         ->assertOk()
         ->assertSee('Dasbor Analitik Spasial Dinas Kesehatan')
         ->assertSee('Bogor Tengah')
+        ->assertSee('Unduh CSV')
         ->assertSee(route('analitik.peta'))
+        ->assertSee(route('analitik.sumber-data'))
         ->assertDontSee('href="'.route('peta').'"', false);
 
     $this->actingAs($dinkes)
@@ -62,8 +64,15 @@ test('dinkes dashboard and analysis apis return postgis coverage, equity, worklo
         ->assertOk()
         ->assertSee('Peta Spasial Internal')
         ->assertSee('Simulasi MAUT Internal')
+        ->assertSee('Unduh CSV')
         ->assertSee(route('analitik.index'))
         ->assertDontSee('href="'.route('peta').'"', false);
+
+    $this->actingAs($dinkes)
+        ->get(route('analitik.sumber-data'))
+        ->assertOk()
+        ->assertSee('Daftar Sumber Data Resmi')
+        ->assertSee('Permenkes No. 19 Tahun 2024');
 
     $coverageResponse = $this->actingAs($dinkes)
         ->getJson(route('api.v1.analisis.coverage', ['buffer_km' => 1.5]));

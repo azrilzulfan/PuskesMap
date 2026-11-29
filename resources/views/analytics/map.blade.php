@@ -8,22 +8,26 @@
 <x-dashboard-shell
     title="Peta Spasial Internal - PuskesMap"
     greeting="Peta Spasial Internal"
-    subtitle="Eksplorasi layer analitik Dinkes, area blankspot, spektrum PSW-Index & simulasi MAUT Evaluasi Pemda"
+    subtitle="Eksplorasi peta wilayah belum terjangkau, tingkat beban kerja &amp; rekomendasi prioritas"
 >
     <x-slot:headerActions>
-        <a id="btn-link-analitik" href="{{ route('analitik.index', ['kecamatan_id' => $selectedKecamatanId, 'buffer_km' => $hasExplicitBuffer ? $bufferKm : null, 'tahun' => $tahun]) }}"
-           class="inline-flex h-12 items-center gap-2 whitespace-nowrap rounded-full bg-white px-5 text-xs font-extrabold text-primary-dark shadow-[0_6px_20px_rgba(0,121,121,0.06)] transition hover:bg-surface-mint">
-            &larr; Dasbor Analitik
-        </a>
         <a id="btn-export-csv" href="{{ route('analitik.export.csv', ['kecamatan_id' => $selectedKecamatanId, 'buffer_km' => $hasExplicitBuffer ? $bufferKm : null, 'tahun' => $tahun]) }}"
-           title="Unduh CSV"
+           title="Unduh Laporan CSV"
+           aria-label="Unduh CSV"
            class="inline-flex h-12 items-center gap-2 whitespace-nowrap rounded-full bg-white px-4 text-xs font-bold text-primary-dark shadow-[0_6px_20px_rgba(0,121,121,0.06)] transition hover:bg-surface-mint">
-            CSV
+            <svg class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+            </svg>
+            <span>Unduh CSV</span>
         </a>
         <a id="btn-export-pdf" href="{{ route('analitik.export.pdf', ['kecamatan_id' => $selectedKecamatanId, 'buffer_km' => $hasExplicitBuffer ? $bufferKm : null, 'tahun' => $tahun]) }}"
-           title="Unduh PDF"
+           title="Unduh Laporan PDF"
+           aria-label="Unduh PDF"
            class="inline-flex h-12 items-center gap-2 whitespace-nowrap rounded-full bg-gradient-to-r from-primary to-primary-dark px-5 text-xs font-extrabold text-white shadow-[0_10px_24px_rgba(0,121,121,0.2)] transition hover:opacity-95">
-            Unduh PDF
+            <svg class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+            </svg>
+            <span>Unduh PDF</span>
         </a>
     </x-slot:headerActions>
 
@@ -73,14 +77,14 @@
                 </svg>
             </span>
             <div>
-                <p class="text-xs font-semibold text-muted">Area Blankspot</p>
+                <p class="text-xs font-semibold text-muted">Belum Terjangkau</p>
                 <p id="kpi-blankspot-km2" class="mt-1 text-2xl font-extrabold tracking-tight text-ink tabular-nums">{{ $initialBlankspotKm2 }} <span class="text-sm font-bold text-muted">km&sup2;</span></p>
             </div>
         </article>
 
         <article class="flex items-center justify-between gap-3 rounded-[22px] bg-gradient-to-br from-[#138282] via-primary to-primary-dark p-5 text-white shadow-[0_14px_30px_rgba(0,121,121,0.22)]">
             <div>
-                <p class="text-xs font-semibold text-white/80">Rata-rata PSW</p>
+                <p class="text-xs font-semibold text-white/80">Rata-rata Beban Kerja</p>
                 <p id="kpi-avg-psw" class="mt-1.5 text-2xl font-extrabold tracking-tight text-white tabular-nums">{{ number_format((float) $workload['summary']['average_score'], 2) }}</p>
             </div>
             <svg class="h-9 w-16 text-white/80 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 64 36" aria-hidden="true">
@@ -97,31 +101,41 @@
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" id="basemap-osm"
                             class="min-h-11 rounded-xl bg-primary px-3.5 py-1.5 text-xs font-bold text-white transition cursor-pointer">
-                        OSM Standar
+                        Peta Standar
                     </button>
                     <button type="button" id="basemap-grey"
                             class="min-h-11 rounded-xl bg-surface-mint px-3.5 py-1.5 text-xs font-bold text-primary-dark transition hover:bg-card-mint cursor-pointer">
-                        Grey Lite
+                        Mode Abu-abu
                     </button>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <select id="year-filter-select" aria-label="Tahun Kunjungan"
-                            class="min-h-11 rounded-xl border border-[#7B8A97] bg-input px-3 py-1.5 text-xs font-semibold text-ink focus:bg-white focus:border-primary">
-                        @foreach ($availableYears as $yearOption)
-                            <option value="{{ $yearOption }}" @selected((int) $tahun === (int) $yearOption)>Tahun {{ $yearOption }}</option>
-                        @endforeach
-                    </select>
+                    <div class="relative">
+                        <select id="year-filter-select" aria-label="Tahun Kunjungan"
+                                class="min-h-11 appearance-none rounded-xl border border-[#7B8A97] bg-input py-1.5 pl-3 pr-9 text-xs font-semibold text-ink focus:bg-white focus:border-primary cursor-pointer">
+                            @foreach ($availableYears as $yearOption)
+                                <option value="{{ $yearOption }}" @selected((int) $tahun === (int) $yearOption)>Tahun {{ $yearOption }}</option>
+                            @endforeach
+                        </select>
+                        <span class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-muted" aria-hidden="true">
+                            <x-lucide-chevron-down class="size-4" />
+                        </span>
+                    </div>
 
-                    <select id="district-focus-select" aria-label="Fokus Kecamatan"
-                            class="min-h-11 rounded-xl border border-[#7B8A97] bg-input px-3 py-1.5 text-xs font-semibold text-ink focus:bg-white focus:border-primary">
-                        <option value="">Seluruh Kota Bogor</option>
-                        @foreach ($districts as $district)
-                            <option value="{{ $district->id }}" @selected($selectedKecamatanId === $district->id)>
-                                {{ $district->nama_kecamatan }}
-                            </option>
-                        @endforeach
-                    </select>
+                    <div class="relative">
+                        <select id="district-focus-select" aria-label="Fokus Kecamatan"
+                                class="min-h-11 appearance-none rounded-xl border border-[#7B8A97] bg-input py-1.5 pl-3 pr-9 text-xs font-semibold text-ink focus:bg-white focus:border-primary cursor-pointer">
+                            <option value="">Seluruh Kota Bogor</option>
+                            @foreach ($districts as $district)
+                                <option value="{{ $district->id }}" @selected($selectedKecamatanId === $district->id)>
+                                    {{ $district->nama_kecamatan }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <span class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-muted" aria-hidden="true">
+                            <x-lucide-chevron-down class="size-4" />
+                        </span>
+                    </div>
 
                     <button type="button" id="btn-reset-internal-map"
                             class="min-h-11 rounded-xl bg-surface-mint px-3.5 py-1.5 text-xs font-bold text-primary-dark transition hover:bg-card-mint cursor-pointer">
@@ -135,7 +149,7 @@
 
                 {{-- Banner Mode Pilih Titik --}}
                 <div id="pick-point-banner" class="hidden pointer-events-auto absolute top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2.5 rounded-full bg-ink/95 px-4 py-1.5 text-[11px] font-bold text-white shadow-float backdrop-blur-md">
-                    <span>Klik lokasi pada peta untuk simulasi MAUT</span>
+                    <span>Klik lokasi pada peta untuk mencari Puskesmas terbaik</span>
                     <button type="button" id="btn-cancel-pick"
                             class="inline-flex min-h-11 items-center rounded-full bg-white/15 px-3 text-[11px] font-extrabold text-white hover:bg-white/25 cursor-pointer">
                         Batal
@@ -144,7 +158,7 @@
 
                 {{-- Legenda Ringkas Mengambang --}}
                 <div id="map-legend-box" class="pointer-events-auto absolute bottom-3 left-3 z-20 max-w-[calc(100%-5.5rem)] rounded-2xl border border-primary/15 bg-white/95 px-3.5 py-2.5 text-[11px] shadow-float backdrop-blur-md">
-                    <p id="legend-primary-title" class="font-extrabold text-ink">Legenda PSW-Index</p>
+                    <p id="legend-primary-title" class="font-extrabold text-ink">Legenda Beban Kerja</p>
                     <div id="legend-primary-items" class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold text-body">
                         <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-[#DC2626]"></span>Tinggi (&ge;0,70)</span>
                         <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-[#16A34A]"></span>Ideal (0,40–0,69)</span>
@@ -157,40 +171,43 @@
 
         {{-- Kolom Kanan: Kontrol Layer & Simulator MAUT Pemda --}}
         <aside class="lg:col-span-4 flex flex-col gap-5">
-            {{-- Card Kontrol Layer Spasial --}}
+            {{-- Card Kontrol Lapisan Peta --}}
             <div class="rounded-[24px] bg-white p-5 shadow-[0_8px_24px_rgba(0,121,121,0.05)]">
                 <div class="flex items-center justify-between gap-2 border-b border-primary/10 pb-3">
-                    <h2 class="text-base font-extrabold text-ink">Layer Analitik Spasial</h2>
+                    <h2 class="text-base font-extrabold text-ink">Lapisan Peta Analisis</h2>
                     <span id="layer-loading-status" aria-live="polite" class="text-[11px] font-bold text-primary tabular-nums">Siap</span>
                 </div>
 
                 <div class="mt-4 space-y-2.5 text-xs font-bold text-ink">
                     <label class="flex min-h-11 items-center justify-between gap-2 rounded-xl bg-[#f7fbfa] px-3.5 py-2.5 transition hover:bg-surface-mint/60 cursor-pointer">
-                        <span>Batas &amp; Ekuitas Kecamatan</span>
+                        <span>Batas &amp; Pemerataan Kecamatan</span>
                         <input id="toggle-equity" type="checkbox" checked class="size-4 accent-primary cursor-pointer">
                     </label>
 
                     <label class="flex min-h-11 items-center justify-between gap-2 rounded-xl bg-[#f7fbfa] px-3.5 py-2.5 transition hover:bg-surface-mint/60 cursor-pointer">
-                        <span>Spektrum Beban PSW-Index</span>
+                        <span>Tingkat Beban Kerja</span>
                         <input id="toggle-psw" type="checkbox" checked class="size-4 accent-primary cursor-pointer">
                     </label>
 
                     <div class="rounded-xl bg-[#f7fbfa] px-3.5 py-2.5 space-y-2">
                         <label class="flex min-h-11 items-center justify-between gap-2 cursor-pointer">
-                            <span>Service Area &amp; Blankspot</span>
+                            <span>Area Terjangkau &amp; Luar Jangkauan</span>
                             <input id="toggle-coverage" type="checkbox" class="size-4 accent-primary cursor-pointer">
                         </label>
-                        <div class="flex items-center gap-2">
-                            <select id="coverage-buffer-select" aria-label="Radius Buffer Service Area"
-                                    class="min-h-11 w-full rounded-xl border border-[#7B8A97] bg-white px-2.5 py-1 text-xs font-semibold text-ink focus:border-primary">
-                                <option value="1.5" @selected(abs($bufferKm - 1.5) < 0.01)>Buffer 1.5 km (Jalan Kaki)</option>
-                                <option value="3.0" @selected(abs($bufferKm - 3.0) < 0.01)>Buffer 3.0 km (Kota)</option>
+                        <div class="relative">
+                            <select id="coverage-buffer-select" aria-label="Jarak Jangkauan Layanan"
+                                    class="min-h-11 w-full appearance-none rounded-xl border border-[#7B8A97] bg-white py-1 pl-3 pr-9 text-xs font-semibold text-ink focus:border-primary cursor-pointer">
+                                <option value="1.5" @selected(abs($bufferKm - 1.5) < 0.01)>Jangkauan 1,5 km (Jalan Kaki)</option>
+                                <option value="3.0" @selected(abs($bufferKm - 3.0) < 0.01)>Jangkauan 3,0 km (Skala Kota)</option>
                             </select>
+                            <span class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-muted" aria-hidden="true">
+                                <x-lucide-chevron-down class="size-4" />
+                            </span>
                         </div>
                     </div>
 
                     <label class="flex min-h-11 items-center justify-between gap-2 rounded-xl bg-[#f7fbfa] px-3.5 py-2.5 transition hover:bg-surface-mint/60 cursor-pointer">
-                        <span>Zona Jangkauan Jalan (37 Poligon)</span>
+                        <span>Zona Akses Jalan (37 Wilayah)</span>
                         <input id="toggle-road-access" type="checkbox" class="size-4 accent-primary cursor-pointer">
                     </label>
 
@@ -206,28 +223,38 @@
                 <div>
                     <h2 class="border-b border-primary/10 pb-3 text-base font-extrabold text-ink">Simulasi MAUT Internal</h2>
                     <p class="mt-2.5 text-xs text-muted">
-                        Klik titik di peta atau uji titik pusat kota untuk mengevaluasi peringkat Top-3 termasuk skenario khusus Pemda.
+                        Pilih titik di peta atau uji pusat kota untuk melihat 3 Puskesmas rekomendasi terbaik.
                     </p>
 
                     <div class="mt-3.5 grid grid-cols-2 gap-2.5">
                         <div>
-                            <label for="maut-scenario" class="block text-[11px] font-bold text-primary-dark">Skenario</label>
-                            <select id="maut-scenario"
-                                    class="mt-1 min-h-11 w-full rounded-xl border border-[#7B8A97] bg-input px-2.5 py-1.5 text-xs font-semibold text-ink focus:bg-white focus:border-primary">
-                                <option value="pemda" selected>Evaluasi Pemda</option>
-                                <option value="darurat">Kedaruratan</option>
-                                <option value="reguler">Layanan Reguler</option>
-                            </select>
+                            <label for="maut-scenario" class="block text-[11px] font-bold text-primary-dark">Prioritas</label>
+                            <div class="relative mt-1">
+                                <select id="maut-scenario"
+                                        class="min-h-11 w-full appearance-none rounded-xl border border-[#7B8A97] bg-input py-1.5 pl-3 pr-9 text-xs font-semibold text-ink focus:bg-white focus:border-primary cursor-pointer">
+                                    <option value="pemda" selected>Evaluasi Pemda</option>
+                                    <option value="darurat">Kedaruratan</option>
+                                    <option value="reguler">Layanan Reguler</option>
+                                </select>
+                                <span class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-muted" aria-hidden="true">
+                                    <x-lucide-chevron-down class="size-4" />
+                                </span>
+                            </div>
                         </div>
                         <div>
                             <label for="maut-radius" class="block text-[11px] font-bold text-primary-dark">Radius</label>
-                            <select id="maut-radius"
-                                    class="mt-1 min-h-11 w-full rounded-xl border border-[#7B8A97] bg-input px-2.5 py-1.5 text-xs font-semibold text-ink focus:bg-white focus:border-primary">
-                                <option value="3000" selected>3 km</option>
-                                <option value="1000">1 km</option>
-                                <option value="5000">5 km</option>
-                                <option value="">Seluruh Kota</option>
-                            </select>
+                            <div class="relative mt-1">
+                                <select id="maut-radius"
+                                        class="min-h-11 w-full appearance-none rounded-xl border border-[#7B8A97] bg-input py-1.5 pl-3 pr-9 text-xs font-semibold text-ink focus:bg-white focus:border-primary cursor-pointer">
+                                    <option value="3000" selected>3 km</option>
+                                    <option value="1000">1 km</option>
+                                    <option value="5000">5 km</option>
+                                    <option value="">Seluruh Kota</option>
+                                </select>
+                                <span class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-muted" aria-hidden="true">
+                                    <x-lucide-chevron-down class="size-4" />
+                                </span>
+                            </div>
                         </div>
                     </div>
 
@@ -243,7 +270,7 @@
                     </div>
 
                     <div id="maut-results" aria-live="polite" class="mt-4 space-y-2.5 text-xs">
-                        <p class="rounded-xl bg-[#f7fbfa] p-3 text-muted">Belum ada simulasi dijalankan. Klik pin Puskesmas atau jalankan simulasi MAUT.</p>
+                        <p class="rounded-xl bg-[#f7fbfa] p-3 text-muted">Belum ada simulasi dijalankan. Klik titik Puskesmas di peta atau jalankan rekomendasi.</p>
                     </div>
                 </div>
 
@@ -264,11 +291,11 @@
                     <p class="mt-0.5 text-muted" id="sel-meta"></p>
                     <div class="mt-2.5 grid grid-cols-3 gap-2 border-t border-primary/15 pt-2.5 tabular-nums">
                         <div>
-                            <span class="block text-[10px] text-muted">Skor PSW</span>
+                            <span class="block text-[10px] text-muted">Beban Kerja</span>
                             <span class="font-extrabold text-primary-dark" id="sel-psw"></span>
                         </div>
                         <div>
-                            <span class="block text-[10px] text-muted">Nakes</span>
+                            <span class="block text-[10px] text-muted">Tenaga Kes.</span>
                             <span class="font-extrabold text-ink" id="sel-nakes"></span>
                         </div>
                         <div>
@@ -279,7 +306,7 @@
                     @if ($isAdmin)
                         <a id="sel-admin-link" href="#"
                            class="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-3 py-1.5 text-[11px] font-extrabold text-white transition hover:bg-primary-dark">
-                            Edit Operasional &amp; Nakes
+                            Edit Operasional &amp; Tenaga Kes.
                         </a>
                     @endif
                 </div>

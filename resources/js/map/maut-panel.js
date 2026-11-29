@@ -66,10 +66,10 @@ export function createMautController({
                     <div class="flex flex-wrap items-center justify-center gap-2">
                         ${
                             radiusMeters && radiusMeters < 5000
-                                ? '<button type="button" id="btn-expand-radius-5k" class="inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--base)] hover:bg-[var(--accent-hover)] cursor-pointer">Perluas ke 5 km</button>'
+                                ? '<button type="button" id="btn-expand-radius-5k" class="inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--base)] hover:bg-[var(--accent-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2">Perluas ke 5 km</button>'
                                 : ""
                         }
-                        <button type="button" id="btn-expand-radius-all" class="inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--border-control)] bg-[var(--base)] px-4 py-2 text-sm font-semibold text-[var(--text)] hover:bg-[var(--surface)] cursor-pointer">
+                        <button type="button" id="btn-expand-radius-all" class="inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--border-control)] bg-[var(--base)] px-4 py-2 text-sm font-semibold text-[var(--text)] hover:bg-[var(--surface)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2">
                             Semua Radius
                         </button>
                     </div>
@@ -103,6 +103,7 @@ export function createMautController({
                     : "text-[var(--text-muted)]";
                 const statusLabel = isOpenNow ? "Buka" : "Tutup";
                 const detailUrl = `/puskesmas/${encodeURIComponent(facility.kode_puskesmas || "")}`;
+                const imageUrl = facility.image_url || "";
                 const cardBorder =
                     idx === 0
                         ? "border-[var(--accent)] bg-[var(--accent-tint)]"
@@ -123,13 +124,20 @@ export function createMautController({
                             </span>
                         </div>
 
-                        <div>
-                            <h4 class="text-base font-semibold leading-snug text-[var(--text)]">
-                                ${escapeHtml(facility.nama_puskesmas)}
-                            </h4>
-                            <p class="mt-0.5 text-sm text-[var(--text-muted)] tabular-nums">
-                                Kec. ${escapeHtml(districtName)} · ${distText}
-                            </p>
+                        <div class="flex items-start gap-3">
+                            ${
+                                imageUrl
+                                    ? `<img src="${escapeHtml(imageUrl)}" alt="Foto ${escapeHtml(facility.nama_puskesmas || "Puskesmas")}" loading="lazy" class="size-14 shrink-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] object-cover">`
+                                    : ""
+                            }
+                            <div class="min-w-0 flex-1">
+                                <h4 class="text-base font-semibold leading-snug text-[var(--text)]">
+                                    ${escapeHtml(facility.nama_puskesmas)}
+                                </h4>
+                                <p class="mt-0.5 text-sm text-[var(--text-muted)] tabular-nums">
+                                    Kec. ${escapeHtml(districtName)} · ${distText}
+                                </p>
+                            </div>
                         </div>
 
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -140,7 +148,7 @@ export function createMautController({
                         </div>
 
                         <div class="space-y-1 rounded-xl border border-[var(--border)] bg-[var(--base)] p-3">
-                            <div class="text-xs font-semibold text-[var(--text)]">Rincian Utilitas 5 Kriteria</div>
+                            <div class="text-xs font-semibold text-[var(--text)]">Rincian Penilaian 5 Kriteria</div>
                             ${renderCriteriaUtilities(utilities)}
                         </div>
 
@@ -148,20 +156,20 @@ export function createMautController({
                             <button
                                 type="button"
                                 data-maut-spotlight="${Number(facility.id)}"
-                                class="inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-[var(--base)] hover:bg-[var(--accent-hover)] cursor-pointer"
+                                class="inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-[var(--base)] hover:bg-[var(--accent-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2"
                             >
                                 Sorot
                             </button>
                             <button
                                 type="button"
                                 data-maut-detail="${Number(facility.id)}"
-                                class="inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--border-control)] bg-[var(--base)] px-3 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface)] cursor-pointer"
+                                class="inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--border-control)] bg-[var(--base)] px-3 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2"
                             >
                                 Ringkas
                             </button>
                             <a
                                 href="${detailUrl}"
-                                class="inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--border-control)] bg-[var(--base)] px-3 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface)]"
+                                class="inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--border-control)] bg-[var(--base)] px-3 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2"
                             >
                                 Profil
                             </a>
@@ -212,7 +220,7 @@ export function createMautController({
         setLoadingState(true);
         if (container) {
             container.innerHTML =
-                '<div class="rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4 text-sm text-[var(--text-muted)]">Menghitung rekomendasi geodetik dari PostGIS...</div>';
+                '<div class="rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4 text-sm text-[var(--text-muted)]">Mencari Puskesmas terbaik di sekitar lokasi Anda...</div>';
         }
 
         try {
@@ -249,7 +257,7 @@ export function createMautController({
                     container.innerHTML = `
                         <div role="alert" class="space-y-2 text-sm text-[var(--error)]">
                             <p class="font-medium">${escapeHtml(errMsg)}</p>
-                            <button type="button" id="btn-maut-reset-center" class="inline-flex min-h-11 items-center text-sm font-medium text-[var(--accent)] underline cursor-pointer">
+                            <button type="button" id="btn-maut-reset-center" class="inline-flex min-h-11 items-center text-sm font-medium text-[var(--accent)] underline cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2">
                                 Kembalikan ke Pusat Kota Bogor
                             </button>
                         </div>
@@ -269,7 +277,7 @@ export function createMautController({
             if (evaluatedBadge) evaluatedBadge.textContent = "";
             if (container) {
                 container.innerHTML =
-                    '<p role="alert" class="text-sm font-medium text-[var(--error)]">Gagal terhubung ke layanan rekomendasi PostGIS.</p>';
+                    '<p role="alert" class="text-sm font-medium text-[var(--error)]">Gagal terhubung ke layanan pencarian rekomendasi.</p>';
             }
         } finally {
             if (!activeController?.signal.aborted) {

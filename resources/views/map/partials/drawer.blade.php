@@ -9,14 +9,21 @@
             >
                 <x-lucide-arrow-left class="size-5" aria-hidden="true" />
             </a>
-            <div class="min-w-0">
-                <h1 class="truncate text-lg font-semibold leading-tight text-[var(--text)]">
-                    Peta Interaktif Puskesmas
-                </h1>
-                <p class="mt-0.5 text-sm text-[var(--text-muted)]">
-                    <span id="puskesmas-counter" aria-live="polite" class="font-semibold text-[var(--text)] tabular-nums">{{ count($puskesmas) }}</span>
-                    Puskesmas · Kota Bogor
-                </p>
+            <div class="flex min-w-0 items-center gap-2.5">
+                <img
+                    src="{{ asset('images/logo-sm.png') }}"
+                    alt="Logo PuskesMap"
+                    class="size-8 shrink-0 object-contain"
+                >
+                <div class="min-w-0">
+                    <h1 class="truncate text-lg font-semibold leading-tight text-[var(--text)]">
+                        Peta Interaktif Puskesmas
+                    </h1>
+                    <p class="mt-0.5 text-sm text-[var(--text-muted)]">
+                        <span id="puskesmas-counter" aria-live="polite" class="font-semibold text-[var(--text)] tabular-nums">{{ count($puskesmas) }}</span>
+                        Puskesmas · Kota Bogor
+                    </p>
+                </div>
             </div>
         </div>
     </x-slot:header>
@@ -28,6 +35,7 @@
                 type="button"
                 id="subtab-btn-faskes"
                 aria-pressed="true"
+                aria-controls="subtab-content-faskes"
                 class="inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--base)] shadow-[var(--shadow-soft)] transition-colors duration-150 motion-reduce:transition-none hover:bg-[var(--accent-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2"
             >
                 Daftar Faskes
@@ -36,6 +44,7 @@
                 type="button"
                 id="subtab-btn-maut"
                 aria-pressed="false"
+                aria-controls="subtab-content-maut"
                 class="inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--border-control)] bg-[var(--base)] px-4 py-2 text-sm font-semibold text-[var(--text)] transition-colors duration-150 motion-reduce:transition-none hover:border-[var(--border-control-hover)] hover:bg-[var(--surface)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2"
             >
                 Rekomendasi
@@ -228,20 +237,33 @@
                         data-distance="{{ $item['distance'] }}"
                         class="rounded-[20px] border border-[var(--border)] bg-[var(--base)] p-4 shadow-[var(--shadow-soft)] transition-colors duration-150 motion-reduce:transition-none hover:border-[var(--accent)] cursor-pointer"
                     >
-                        <div class="flex items-start justify-between gap-2">
-                            <h3 class="text-base font-semibold leading-snug text-[var(--text)]">
-                                {{ $item['name'] }}
-                            </h3>
-                            @if ($item['igd'])
-                                <x-ui.badge variant="error" :pill="true" class="shrink-0">
-                                    IGD 24 Jam
-                                </x-ui.badge>
+                        <div class="flex items-start gap-3">
+                            @if (! empty($item['image_url']))
+                                <img
+                                    src="{{ $item['image_url'] }}"
+                                    alt="Foto {{ $item['name'] }}"
+                                    loading="lazy"
+                                    class="size-16 shrink-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] object-cover"
+                                >
                             @endif
-                        </div>
 
-                        <p class="mt-1 text-sm text-[var(--text-muted)]">
-                            Kec. {{ $item['district'] }} · {{ $item['address'] }}
-                        </p>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-start justify-between gap-2">
+                                    <h3 class="text-base font-semibold leading-snug text-[var(--text)]">
+                                        {{ $item['name'] }}
+                                    </h3>
+                                    @if ($item['igd'])
+                                        <x-ui.badge variant="error" :pill="true" class="shrink-0">
+                                            IGD 24 Jam
+                                        </x-ui.badge>
+                                    @endif
+                                </div>
+
+                                <p class="mt-1 text-sm text-[var(--text-muted)]">
+                                    Kec. {{ $item['district'] }} · {{ $item['address'] }}
+                                </p>
+                            </div>
+                        </div>
 
                         <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                             <span
@@ -272,7 +294,7 @@
                             </button>
                             <a
                                 href="{{ $item['detail_url'] }}"
-                                class="inline-flex min-h-11 items-center justify-center rounded-full px-3 py-2 text-sm font-medium text-[var(--accent)] hover:bg-[var(--accent-tint)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2"
+                                class="inline-flex min-h-11 items-center justify-center rounded-full px-4 py-2 text-sm font-medium text-[var(--accent)] hover:bg-[var(--accent-tint)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2"
                             >
                                 Profil
                             </a>
@@ -302,7 +324,7 @@
             <div class="flex items-start justify-between gap-2">
                 <div>
                     <h2 class="text-base font-semibold text-[var(--text)]">Rekomendasi Puskesmas</h2>
-                    <p class="text-sm text-[var(--text-muted)]">Terbaik dari titik acuan berdasarkan metode MAUT</p>
+                    <p class="text-sm text-[var(--text-muted)]">Terbaik dari titik acuan berdasarkan jarak, layanan &amp; kesiapan</p>
                 </div>
                 <button
                     type="button"
@@ -314,7 +336,7 @@
             </div>
 
             <fieldset class="space-y-2">
-                <legend class="mb-2 text-sm font-medium text-[var(--text)]">Skenario Prioritas MAUT</legend>
+                <legend class="mb-2 text-sm font-medium text-[var(--text)]">Prioritas Pencarian</legend>
 
                 <label class="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--base)] p-3.5 shadow-[var(--shadow-soft)] transition-colors duration-150 motion-reduce:transition-none hover:border-[var(--accent)]">
                     <input type="radio" name="maut-scenario" value="darurat" checked class="mt-1 size-4 accent-[var(--accent)]">

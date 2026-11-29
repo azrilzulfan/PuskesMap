@@ -1,7 +1,7 @@
 <x-dashboard-shell
     title="Edit Puskesmas - Admin PuskesMap"
     :greeting="'Edit Profil '.$puskesmas->nama_puskesmas"
-    :subtitle="$puskesmas->kode_puskesmas.' — Pembaruan profil & koordinat tervalidasi ST_Contains'"
+    :subtitle="$puskesmas->kode_puskesmas.' — Pembaruan profil & titik lokasi sesuai batas wilayah Kota Bogor'"
 >
     <x-slot:headerActions>
         <a href="{{ route('admin.puskesmas.index') }}"
