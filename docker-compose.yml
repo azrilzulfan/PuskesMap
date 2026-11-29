@@ -1,0 +1,63 @@
+# Local Docker Compose stack for PuskesMap with an isolated PostGIS database.
+# Start services: docker compose up --build -d
+# Initialize isolated DB schema and seed data:
+# docker compose exec app php artisan migrate --seed --force
+
+services:
+    # Isolated local PostGIS 17-3.5 database, separate from .env production credentials.
+    db:
+        image: postgis/postgis:17-3.5-alpine
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: puskesmap
+            POSTGRES_USER: postgres
+            POSTGRES_PASSWORD: ${COMPOSE_DB_PASSWORD:-puskesmap_local}
+        ports:
+            - "${COMPOSE_DB_PORT:-54329}:5432"
+        volumes:
+            - puskesmap_pgdata:/var/lib/postgresql/data
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U postgres -d puskesmap"]
+            interval: 5s
+            timeout: 5s
+            retries: 10
+
+    # Application container built from Dockerfile with read-only root filesystem matching Vercel.
+    app:
+        build: .
+        restart: unless-stopped
+        ports:
+            - "${APP_PORT:-8080}:80"
+        # Read-only rootfs with ephemeral writable /tmp mirrors Vercel container security posture.
+        read_only: true
+        tmpfs:
+            - "/tmp:rw,size=512m"
+        depends_on:
+            db:
+                condition: service_healthy
+        environment:
+            APP_NAME: PuskesMap
+            APP_ENV: ${COMPOSE_APP_ENV:-production}
+            APP_DEBUG: ${COMPOSE_APP_DEBUG:-false}
+            # Dummy 32-byte base64 key for isolated local Compose runs only.
+            APP_KEY: ${COMPOSE_APP_KEY:-base64:dGVzdC1sb2NhbC1kb2NrZXItY29tcG9zZS1rZXktMzI=}
+            APP_URL: http://localhost:${APP_PORT:-8080}
+            LOG_CHANNEL: stderr
+            DB_CONNECTION: pgsql
+            DB_HOST: db
+            DB_PORT: 5432
+            DB_DATABASE: puskesmap
+            DB_USERNAME: postgres
+            DB_PASSWORD: ${COMPOSE_DB_PASSWORD:-puskesmap_local}
+            DB_SEARCH_PATH: public,extensions
+            DB_SSLMODE: disable
+            DB_EMULATE_PREPARES: "false"
+            SESSION_DRIVER: database
+            SESSION_SECURE_COOKIE: "false"
+            CACHE_STORE: database
+            QUEUE_CONNECTION: database
+            CRON_SECRET: ${COMPOSE_CRON_SECRET:-local-compose-cron-secret}
+
+# Persistent volume so local database state survives container restarts.
+volumes:
+    puskesmap_pgdata:

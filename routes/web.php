@@ -12,9 +12,7 @@ Route::get('/', [MapController::class, 'landing'])->name('home');
 
 Route::get('/peta', [MapController::class, 'index'])->name('peta');
 Route::get('/puskesmas/{kode_puskesmas}', [MapController::class, 'show'])->name('puskesmas.show');
-Route::get('/map', function () {
-    return redirect()->route('peta');
-});
+Route::get('/map', [MapController::class, 'redirectToMap']);
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

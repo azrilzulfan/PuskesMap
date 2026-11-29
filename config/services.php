@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    'cron' => [
+        'secret' => env('CRON_SECRET'),
+    ],
+
+    'seeders' => [
+        'admin_password' => env('PUSKESMAP_ADMIN_PASSWORD', 'AdminBogor2025!'),
+        'dinkes_password' => env('PUSKESMAP_DINKES_PASSWORD', 'DinkesBogor2025!'),
+    ],
+
 ];

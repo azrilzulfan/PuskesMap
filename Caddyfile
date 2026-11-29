@@ -1,0 +1,23 @@
+{
+    admin off
+    persist_config off
+    frankenphp
+}
+
+:{$PORT:80} {
+    root * /app/public
+    encode zstd br gzip
+
+    # Cache fingerprinted Vite build assets aggressively
+    @vite_build path /build/*
+    header @vite_build Cache-Control "public, max-age=31536000, immutable"
+
+    # Cache static map GeoJSON and images for 1 day
+    @static_assets path /images/* /geojson/*
+    header @static_assets Cache-Control "public, max-age=86400"
+
+    # Classic mode PHP execution for Laravel front controller
+    php_server {
+        try_files {path} index.php
+    }
+}

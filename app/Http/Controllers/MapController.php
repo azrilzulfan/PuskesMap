@@ -10,6 +10,7 @@ use App\Models\TenagaMedis;
 use App\Services\SpatialAnalysisService;
 use App\Support\MapPayloadPresenter;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class MapController extends Controller
@@ -30,6 +31,11 @@ class MapController extends Controller
                 'lng' => 106.806039,
             ]),
         ]);
+    }
+
+    public function redirectToMap(): RedirectResponse
+    {
+        return redirect()->route('peta');
     }
 
     public function index(Request $request): View

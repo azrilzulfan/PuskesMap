@@ -97,6 +97,12 @@ return [
             'prefix_indexes' => true,
             'search_path' => env('DB_SEARCH_PATH', 'public,extensions'),
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'options' => extension_loaded('pdo_pgsql') ? [
+                PDO::ATTR_EMULATE_PREPARES => filter_var(
+                    env('DB_EMULATE_PREPARES', false),
+                    FILTER_VALIDATE_BOOLEAN
+                ),
+            ] : [],
         ],
 
         'sqlsrv' => [

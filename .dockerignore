@@ -1,0 +1,42 @@
+# Version control and environment secrets
+.git
+.gitignore
+.gitattributes
+.env
+.env.*
+!.env.example
+.npmrc
+
+# Host-installed dependencies and local build artifacts
+node_modules
+vendor
+public/build
+public/hot
+public/storage
+
+# Local runtime state, logs, and caches
+storage/*.key
+storage/logs/*.log
+storage/framework/views/*.php
+storage/framework/views/*.blade.php
+storage/framework/sessions/*
+storage/framework/cache/data/*
+storage/framework/cache/locks/*
+bootstrap/cache/*.php
+database/*.sqlite
+database/*.sqlite-journal
+*.log
+
+# Tests, tooling, documentation, and container/deploy configs
+tests
+.phpunit*
+phpunit.xml
+Dockerfile*
+docker-compose*
+vercel.json
+docs
+.playwright-mcp
+.agents
+AGENTS.md
+CLAUDE.md
+boost.json
