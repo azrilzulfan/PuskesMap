@@ -94,9 +94,82 @@
   box-shadow: var(--shadow);
 }
 
+.puskesmas-pin-badge--dimmed {
+  opacity: 0.35;
+}
+
+.live-nav-marker {
+  background: transparent !important;
+  border: none !important;
+  overflow: visible !important;
+}
+
+.live-nav-wrap {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.live-nav-heading-cone {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  margin-left: -28px;
+  margin-top: -56px;
+  transform-origin: 50% 100%;
+  background: radial-gradient(circle at 50% 100%, rgba(6, 125, 207, 0.45) 0%, rgba(6, 125, 207, 0.02) 72%);
+  clip-path: polygon(50% 100%, 8% 0%, 92% 0%);
+  pointer-events: none;
+  transition: transform 250ms linear;
+}
+
+.live-nav-pulse {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background-color: rgba(6, 125, 207, 0.35);
+  animation: liveNavPulse 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.live-nav-dot {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  border: 3px solid var(--base);
+  background-color: var(--gis-user-pin);
+  box-shadow: 0 3px 10px rgba(17, 28, 36, 0.28);
+}
+
+@keyframes liveNavPulse {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.7;
+  }
+  75% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .puskesmas-pin-badge {
+  .puskesmas-pin-badge,
+  .live-nav-heading-cone {
     transition: none !important;
+  }
+
+  .live-nav-pulse {
+    animation: none !important;
   }
 
   .leaflet-fade-anim .leaflet-tile,

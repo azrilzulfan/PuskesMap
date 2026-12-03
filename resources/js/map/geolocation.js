@@ -29,11 +29,36 @@ export function createGeolocationController({
 
     let currentUserCoords = [...bogorCenter];
     let currentReferenceMode = "default";
+    let currentReferenceLabel = "Pusat Kota Bogor";
     let isPickPointMode = false;
     let isLocatingGps = false;
     let gpsWatchId = null;
 
     const getReferenceCoords = () => currentUserCoords;
+    const getReferenceLabel = () => currentReferenceLabel;
+
+    const pauseWatch = () => {
+        if (gpsWatchId !== null && navigator.geolocation) {
+            navigator.geolocation.clearWatch(gpsWatchId);
+            gpsWatchId = null;
+        }
+        setGpsLoadingState(false);
+    };
+
+    const syncCoordsSilently = (coords, accuracy = null) => {
+        currentUserCoords = [Number(coords[0]), Number(coords[1])];
+        currentReferenceMode = "gps";
+        currentReferenceLabel = "Lokasi GPS Saya";
+        markerManager.updateUserPointLatLng?.(currentUserCoords);
+
+        const coordFormatted = `${currentUserCoords[0].toFixed(5)}, ${currentUserCoords[1].toFixed(5)}`;
+        if (refPrecisionStatusEl) refPrecisionStatusEl.textContent = currentReferenceLabel;
+        if (refPrecisionCoordsEl) refPrecisionCoordsEl.textContent = coordFormatted;
+        if (refPrecisionAccuracyEl && typeof accuracy === "number" && Number.isFinite(accuracy)) {
+            refPrecisionAccuracyEl.textContent = `±${Math.max(1, Math.round(accuracy))} m`;
+            refPrecisionAccuracyEl.classList.remove("hidden");
+        }
+    };
 
     const showReferenceFeedback = (msg = "", isWarning = true) => {
         if (!refPrecisionFeedbackEl) return;
@@ -95,6 +120,7 @@ export function createGeolocationController({
 
         currentUserCoords = [Number(coords[0]), Number(coords[1])];
         currentReferenceMode = mode;
+        currentReferenceLabel = labelText;
 
         const coordFormatted = `${currentUserCoords[0].toFixed(5)}, ${currentUserCoords[1].toFixed(5)}`;
         const accuracyMeters =
@@ -371,7 +397,10 @@ export function createGeolocationController({
 
     return {
         getReferenceCoords,
+        getReferenceLabel,
         setReferencePoint,
         stopGpsAndResetPoint,
+        pauseWatch,
+        syncCoordsSilently,
     };
 }

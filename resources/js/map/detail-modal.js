@@ -6,6 +6,7 @@ export function createDetailModalController({
     puskesmasById,
     getReferenceCoords,
     onFloatingCardClosed,
+    onStartRoutePreview,
 }) {
     const floatCardEl = document.getElementById("map-floating-card");
     const floatImageEl = document.getElementById("float-card-image");
@@ -23,8 +24,10 @@ export function createDetailModalController({
     const modalImageWrapEl = document.getElementById("modal-image-wrap");
     const modalImageEl = document.getElementById("modal-image");
     const modalCloseBtn = document.getElementById("btn-close-modal");
+    const modalRouteBtn = document.getElementById("modal-route-btn");
 
     let activeFloatingItemId = null;
+    let activeModalItemId = null;
     let previousFocusEl = null;
 
     const getFocusableElements = () => {
@@ -89,10 +92,6 @@ export function createDetailModalController({
             profileLink.href =
                 item.detail_url || `/puskesmas/${encodeURIComponent(item.code || "")}`;
         }
-
-        if (routeBtn) {
-            routeBtn.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(item.lat)},${encodeURIComponent(item.lng)}`;
-        }
     };
 
     const hideFloatingCard = (notifyParent = true) => {
@@ -110,6 +109,7 @@ export function createDetailModalController({
         const item = puskesmasById.get(String(id));
         if (!item || !modalEl) return;
 
+        activeModalItemId = item.id;
         previousFocusEl =
             document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
@@ -124,7 +124,6 @@ export function createDetailModalController({
         const igdNoteEl = document.getElementById("modal-igd-note");
         const officialLink = document.getElementById("modal-official-link");
         const fullProfileLink = document.getElementById("modal-full-profile-link");
-        const routeLink = document.getElementById("modal-route-link");
         const tagsContainer = document.getElementById("modal-tags");
         const nakesBadge = document.getElementById("modal-nakes-badge");
         const nakesGrid = document.getElementById("modal-nakes-grid");
@@ -188,9 +187,6 @@ export function createDetailModalController({
         if (fullProfileLink) {
             fullProfileLink.href =
                 item.detail_url || `/puskesmas/${encodeURIComponent(item.code || "")}`;
-        }
-        if (routeLink) {
-            routeLink.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(item.lat)},${encodeURIComponent(item.lng)}`;
         }
 
         if (tagsContainer) {
@@ -281,6 +277,21 @@ export function createDetailModalController({
     detailBtn?.addEventListener("click", () => {
         if (activeFloatingItemId !== null) {
             openDetailModal(activeFloatingItemId);
+        }
+    });
+    routeBtn?.addEventListener("click", () => {
+        if (activeFloatingItemId === null) return;
+        const item = puskesmasById.get(String(activeFloatingItemId));
+        if (item) {
+            onStartRoutePreview?.(item);
+        }
+    });
+    modalRouteBtn?.addEventListener("click", () => {
+        if (activeModalItemId === null) return;
+        const item = puskesmasById.get(String(activeModalItemId));
+        closeDetailModal();
+        if (item) {
+            onStartRoutePreview?.(item);
         }
     });
 

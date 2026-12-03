@@ -133,16 +133,14 @@
                     <span>Portal Dinkes</span>
                     <x-lucide-external-link class="size-3.5 shrink-0" aria-hidden="true" />
                 </a>
-                <a
-                    id="modal-route-link"
-                    href="#"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-primary to-primary-dark px-5 py-2 text-xs font-extrabold text-white shadow-[0_8px_20px_rgba(0,121,121,0.22)] transition-opacity duration-150 motion-reduce:transition-none hover:opacity-95 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+                <button
+                    type="button"
+                    id="modal-route-btn"
+                    class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-primary to-primary-dark px-5 py-2 text-xs font-extrabold text-white shadow-[0_8px_20px_rgba(0,121,121,0.22)] transition-opacity duration-150 motion-reduce:transition-none hover:opacity-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
                 >
                     <span>Petunjuk Rute</span>
                     <x-lucide-navigation class="size-3.5 shrink-0" aria-hidden="true" />
-                </a>
+                </button>
             </div>
         </div>
     </div>

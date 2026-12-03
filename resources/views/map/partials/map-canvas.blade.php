@@ -137,15 +137,17 @@
             >
                 Profil
             </a>
-            <a
+            <button
+                type="button"
                 id="float-card-route-btn"
-                href="#"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-[var(--base)] shadow-[var(--shadow-soft)] transition-colors duration-150 motion-reduce:transition-none hover:bg-[var(--accent-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2"
+                class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-[var(--base)] shadow-[var(--shadow-soft)] transition-colors duration-150 motion-reduce:transition-none hover:bg-[var(--accent-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2"
             >
-                Rute
-            </a>
+                <x-lucide-navigation class="size-4 shrink-0" aria-hidden="true" />
+                <span>Rute</span>
+            </button>
         </div>
     </aside>
+
+    {{-- Panel Pratinjau Rute & HUD Navigasi Live GPS --}}
+    @include('map.partials.navigation-hud')
 </section>

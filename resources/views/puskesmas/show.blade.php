@@ -74,8 +74,7 @@
                     <span>Portal Dinkes</span>
                 </a>
             @endif
-            <a href="https://www.google.com/maps/dir/?api=1&destination={{ $facility->y_lat }},{{ $facility->x_long }}"
-               target="_blank" rel="noopener noreferrer"
+            <a href="{{ route('peta', ['rute' => $facility->kode_puskesmas]) }}"
                class="inline-flex min-h-11 items-center gap-2 rounded-full bg-gradient-to-r from-primary to-primary-dark px-5 py-2 text-xs font-extrabold text-white shadow-[0_10px_24px_rgba(0,121,121,0.2)] transition-opacity duration-150 motion-reduce:transition-none hover:opacity-95 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2">
                 <x-lucide-navigation class="size-4" aria-hidden="true" />
                 <span>Petunjuk Rute</span>

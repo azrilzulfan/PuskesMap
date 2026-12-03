@@ -12,6 +12,10 @@
     @vite_build path /build/*
     header @vite_build Cache-Control "public, max-age=31536000, immutable"
 
+    # Never cache the Service Worker script so navigation notification updates apply immediately
+    @service_worker path /sw.js /manifest.webmanifest
+    header @service_worker Cache-Control "no-cache, must-revalidate"
+
     # Cache static map GeoJSON and images for 1 day
     @static_assets path /images/* /geojson/*
     header @static_assets Cache-Control "public, max-age=86400"

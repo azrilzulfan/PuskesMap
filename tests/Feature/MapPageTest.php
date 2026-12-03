@@ -36,6 +36,12 @@ test('map page returns successful response for public users', function () {
     $response->assertSee('aria-controls="subtab-content-maut"', false);
     $response->assertSee('role="dialog"', false);
     $response->assertSee('aria-modal="true"', false);
+    $response->assertSee('id="nav-preview-panel"', false);
+    $response->assertSee('id="nav-live-banner"', false);
+    $response->assertSee('id="nav-live-hud"', false);
+    $response->assertSee('id="btn-start-live-nav"', false);
+    $response->assertSee('id="modal-route-btn"', false);
+    $response->assertSee('Mulai Navigasi Live');
     $response->assertDontSee('id="left-filter-panel"', false);
     $response->assertDontSee('id="map-sidebar"', false);
     $response->assertDontSee('BPJS');
@@ -159,4 +165,36 @@ test('puskesmas detail page displays visitor-friendly profile, minimalist photo 
         ->assertDontSee('Indeks Beban Kerja');
 
     $this->get('/puskesmas/TIDAK_ADA')->assertNotFound();
+});
+
+test('puskesmas detail page links route button to in-app map route preview and deep-link loads cleanly', function () {
+    $kecamatan = Kecamatan::factory()->create(['nama_kecamatan' => 'Bogor Tengah']);
+
+    $facility = Puskesmas::factory()->create([
+        'kecamatan_id' => $kecamatan->id,
+        'kode_puskesmas' => 'P3271040101',
+        'nama_puskesmas' => 'Puskesmas Bogor Tengah',
+    ]);
+    Operasional::factory()->igd24Jam()->create(['puskesmas_id' => $facility->id]);
+    TenagaMedis::factory()->create(['puskesmas_id' => $facility->id]);
+
+    $this->get(route('puskesmas.show', ['kode_puskesmas' => 'P3271040101']))
+        ->assertOk()
+        ->assertSee(route('peta', ['rute' => 'P3271040101']), false)
+        ->assertSee('Petunjuk Rute');
+
+    $this->get(route('peta', ['rute' => 'P3271040101']))
+        ->assertOk()
+        ->assertSee('manifest.webmanifest', false)
+        ->assertSee('id="nav-preview-panel"', false)
+        ->assertSee('id="nav-preview-handle"', false)
+        ->assertSee('id="btn-toggle-preview-steps"', false)
+        ->assertSee('id="nav-live-banner"', false)
+        ->assertSee('id="nav-live-hud"', false)
+        ->assertSee('id="btn-start-live-nav"', false)
+        ->assertSee('id="btn-nav-notify"', false)
+        ->assertSee('id="btn-nav-overview"', false)
+        ->assertSee('id="btn-nav-recenter"', false)
+        ->assertSee('id="nav-resume-banner"', false)
+        ->assertSee('Puskesmas Bogor Tengah');
 });

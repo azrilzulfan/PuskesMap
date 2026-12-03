@@ -4,6 +4,7 @@ import { createFilterController } from "./filters.js";
 import { createGeolocationController } from "./geolocation.js";
 import { createMarkerManager } from "./markers.js";
 import { createMautController } from "./maut-panel.js";
+import { createNavigationController } from "./navigation.js";
 import { collapseDrawerOnMobile } from "./utils.js";
 
 // Koordinator utama WebGIS & Spatial Decision Support System (/peta).
@@ -125,6 +126,10 @@ export function initPuskesMapSDSS() {
     let detailController;
     let mautController;
     let markerManager;
+    let navigationController;
+
+    const mapDrawerEl = document.getElementById("map-drawer");
+    const mapToolbarEl = document.querySelector('[role="toolbar"][aria-label="Kontrol peta"]');
 
     const spotlightFacility = (
         id,
@@ -132,6 +137,10 @@ export function initPuskesMapSDSS() {
     ) => {
         const item = puskesmasById.get(String(id));
         if (!item) return;
+
+        if (navigationController?.isActive()) {
+            navigationController.closeNavigation();
+        }
 
         // Pastikan pin tetap tampil di peta meskipun sebelumnya tersembunyi oleh filter aktif.
         markerManager.ensureMarkerVisible(item.id);
@@ -150,6 +159,12 @@ export function initPuskesMapSDSS() {
         map,
         puskesmasList,
         onSelectFacility: (item) => {
+            if (navigationController?.getState() === "navigating") {
+                return;
+            }
+            if (navigationController?.isActive()) {
+                navigationController.closeNavigation();
+            }
             markerManager.highlightMarkerPin(item.id);
             filterController.highlightCard(item.id);
             detailController.showFloatingCard(item, "Terpilih");
@@ -166,9 +181,47 @@ export function initPuskesMapSDSS() {
             filterController.highlightCard(null);
             markerManager.clearGeodesicLine();
         },
+        onStartRoutePreview: (item) => {
+            navigationController?.openRoutePreview(item);
+        },
+    });
+
+    const syncToolbarVisibility = (navState) => {
+        const isLiveOrArrived = navState === "navigating" || navState === "arrived";
+        const isMobilePreview = navState === "preview" && window.innerWidth < 768;
+        mapToolbarEl?.classList.toggle("hidden", isLiveOrArrived || isMobilePreview);
+    };
+
+    navigationController = createNavigationController({
+        map,
+        markerManager,
+        puskesmasById,
+        getReferenceCoords: () => geoController.getReferenceCoords(),
+        getReferenceLabel: () => geoController.getReferenceLabel(),
+        onPauseGeoWatch: () => geoController.pauseWatch(),
+        onSyncReferenceCoords: (coords, accuracy) => {
+            geoController.syncCoordsSilently(coords, accuracy);
+        },
+        onStateChange: (navState) => {
+            const isNavOpen = navState !== "idle";
+
+            mapDrawerEl?.classList.toggle("hidden", isNavOpen);
+            syncToolbarVisibility(navState);
+
+            if (isNavOpen) {
+                detailController.hideFloatingCard(false);
+            }
+        },
+    });
+
+    window.addEventListener("resize", () => {
+        if (navigationController) {
+            syncToolbarVisibility(navigationController.getState());
+        }
     });
 
     const resetAllState = () => {
+        navigationController?.closeNavigation();
         detailController.hideFloatingCard(false);
         markerManager.highlightMarkerPin(null);
         markerManager.clearGeodesicLine();
@@ -289,6 +342,10 @@ export function initPuskesMapSDSS() {
                 mautController.runMautEngine(false);
             }
 
+            if (navigationController?.getState() === "preview") {
+                navigationController.refreshOriginFromReference();
+            }
+
             return visibleCount;
         },
     });
@@ -333,4 +390,20 @@ export function initPuskesMapSDSS() {
     geoController.setReferencePoint(BOGOR_CENTER, "Pusat Kota Bogor", false, {
         mode: "default",
     });
+
+    // Dukung deep-link ?rute={kode_puskesmas} dari halaman profil untuk langsung membuka Pratinjau Rute.
+    const routeParam = new URLSearchParams(window.location.search).get("rute");
+    if (routeParam) {
+        const normalized = routeParam.trim().toLowerCase();
+        const matched = puskesmasList.find(
+            (item) =>
+                String(item.code || "").toLowerCase() === normalized ||
+                String(item.id) === normalized,
+        );
+        if (matched) {
+            navigationController.openRoutePreview(matched);
+        }
+    } else {
+        navigationController.checkPendingResumeSession();
+    }
 }

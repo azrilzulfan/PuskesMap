@@ -57,13 +57,13 @@ File ini adalah cetak biru produk yang menjelaskan **APA** yang dibuat dan **KEN
 
 ### Fitur Utama (In-Scope / Wajib Ada)
 1. **Modul Peta Interaktif & Eksplorasi Publik (`FR-01`, `FR-03`, `FR-04`):** Peta dasar Kota Bogor (dengan pilihan basemap *OSM Standar* dan *Grey Lite*), pin kustom pembeda Puskesmas Reguler vs UGD 24 Jam, pencarian *real-time* (*debounce* `300 ms`), dan filter multi-kriteria.
-2. **Modul Pencarian Radius Geodetik & Rekomendasi Top-3 MAUT (`FR-05` s/d `FR-08`):** Penentuan titik pengguna (GPS/Pin Manual), filter jarak `ST_DWithin` (`1 km`, `3 km`, atau `5 km`), normalisasi Min-Max 5 kriteria, pemilihan skenario bobot, kartu peringkat `#1`, `#2`, `#3` dengan rincian kontribusi nilai, serta penyorotan otomatis Puskesmas peringkat `#1` di peta.
+2. **Modul Pencarian Radius Geodetik, Rekomendasi Top-3 MAUT & Navigasi Rute Live (`FR-05` s/d `FR-08`):** Penentuan titik pengguna (GPS/Pin Manual), filter jarak `ST_DWithin` (`1 km`, `3 km`, atau `5 km`), normalisasi Min-Max 5 kriteria, pemilihan skenario bobot, kartu peringkat `#1`, `#2`, `#3` dengan rincian kontribusi nilai, penyorotan otomatis Puskesmas peringkat `#1` di peta, serta **navigasi rute in-app** (pilihan moda Mobil/Motor/Jalan Kaki, rute alternatif, instruksi belokan *turn-by-turn*, dan pelacakan lokasi *live* GPS di jalur dengan *auto-reroute*).
 3. **Modul Detail Profil Puskesmas (`FR-02`, `FR-12`, `FR-13`, `FR-22`):** Ringkasan identitas, kontak resmi, jam layanan, komposisi 9 profesi Nakes (beserta persentase pemenuhan standar Permenkes 43/2019 & 19/2024), beban binaan UKM (Posyandu & Sekolah 2025), indikator estimasi keramaian & grafik kunjungan bulanan 12 bulan, serta tautan resmi `https://dinkes.kotabogor.go.id/<slug>`.
 4. **Modul Analitik Spasial & Beban Wilayah Dinkes (`FR-09` s/d `FR-11`, `FR-21`, `FR-23`, `FR-24`):** Layer tematik rasio penduduk kecamatan, buffer cakupan layanan `1,5 km` atau `3,0 km` (*blank spot*), 37 poligon jangkauan jalan, 941 ruas jalan utama, dasbor eksekutif & peringkat `PSW-Index` lintas tahun (`?tahun=`), serta ekspor laporan CSV dan PDF.
 5. **Modul Manajemen Data Master, RBAC & Audit Log (`FR-14` s/d `FR-20`, `NFR-05` s/d `NFR-07`, `NFR-09`):** Autentikasi berbasis sesi (Bcrypt 12, CSRF, *timeout* 120 menit) untuk `pemerintah` dan `admin`, CRUD tervalidasi spasial (`ST_Contains`), rekalkulasi otomatis `skor_psw`, *soft-deactivation* akun (`is_active`), dan log audit mutasi data berpaginasi (`10`–`25` baris per halaman).
 
 ### Batasan (Out-of-Scope / Tidak Dibuat)
-- Navigasi rute perjalanan belok-demi-belok (*turn-by-turn street routing*).
+- Navigasi latar belakang saat layar terkunci (memerlukan aplikasi native OS); untuk kebutuhan tersebut tersedia tautan cadangan ke Google Maps dari panel rute.
 - Pendaftaran antrean pasien online atau reservasi jadwal dokter.
 - Aplikasi mobile native (Android/iOS); akses perangkat bergerak dilayani melalui desain web responsif.
 - Pengelolaan Rekam Medis Elektronik (RME) atau data klinis individu pasien.

@@ -16,6 +16,7 @@ export function createMarkerManager({ map, puskesmasList, onSelectFacility }) {
     const itemById = new Map();
 
     let activeSpotlightId = null;
+    let isNavigationLive = false;
     const routeLayerGroup = L.layerGroup().addTo(map);
     let routeController = null;
     let userMarker = null;
@@ -234,6 +235,48 @@ export function createMarkerManager({ map, puskesmasList, onSelectFacility }) {
         markers.set(key, marker);
     });
 
+    const setNavigationMode = (isLiveActive, targetFacilityId = null) => {
+        isNavigationLive = Boolean(isLiveActive);
+        const targetKey = targetFacilityId !== null && targetFacilityId !== undefined
+            ? String(targetFacilityId)
+            : null;
+
+        if (userMarker) {
+            if (isNavigationLive && map.hasLayer(userMarker)) {
+                map.removeLayer(userMarker);
+            } else if (!isNavigationLive && !map.hasLayer(userMarker)) {
+                userMarker.addTo(map);
+            }
+        }
+        if (userAccuracyCircle) {
+            if (isNavigationLive && map.hasLayer(userAccuracyCircle)) {
+                map.removeLayer(userAccuracyCircle);
+            } else if (!isNavigationLive && !map.hasLayer(userAccuracyCircle)) {
+                userAccuracyCircle.addTo(map);
+            }
+        }
+        if (userRadiusCircle) {
+            if (isNavigationLive && map.hasLayer(userRadiusCircle)) {
+                map.removeLayer(userRadiusCircle);
+            } else if (!isNavigationLive && !map.hasLayer(userRadiusCircle)) {
+                userRadiusCircle.addTo(map);
+            }
+        }
+
+        markers.forEach((marker, key) => {
+            const badge = marker.getElement()?.querySelector(".puskesmas-pin-badge");
+            if (!badge) return;
+            const shouldDim = isNavigationLive && targetKey !== null && key !== targetKey;
+            badge.classList.toggle("puskesmas-pin-badge--dimmed", shouldDim);
+        });
+    };
+
+    const updateUserPointLatLng = (coords) => {
+        if (userMarker && Array.isArray(coords) && coords.length === 2) {
+            userMarker.setLatLng(coords);
+        }
+    };
+
     return {
         highlightMarkerPin,
         ensureMarkerVisible,
@@ -243,5 +286,7 @@ export function createMarkerManager({ map, puskesmasList, onSelectFacility }) {
         drawUserRadius,
         clearUserRadius,
         updateUserPointLayers,
+        updateUserPointLatLng,
+        setNavigationMode,
     };
 }
