@@ -748,13 +748,15 @@ export function initAnalyticsMap() {
         activeYear = Number(newYear);
         map.closePopup();
         syncHeaderExportLinks();
+        controllers.facilities?.abort();
         const signal = nextSignal('year');
         setLoading(`Memuat data tahun ${activeYear}...`);
 
         try {
             const districtQuery = selectedDistrict ? `&kecamatan_id=${encodeURIComponent(selectedDistrict)}` : '';
+            const boundaryParam = districtBoundaries ? '&include_boundaries=0' : '';
             const [facRes, eqRes, wlRes] = await Promise.all([
-                fetch(`${urls.puskesmas}?tahun=${encodeURIComponent(String(activeYear))}`, {
+                fetch(`${urls.puskesmas}?tahun=${encodeURIComponent(String(activeYear))}${boundaryParam}`, {
                     headers: { Accept: 'application/json' },
                     signal,
                 }),

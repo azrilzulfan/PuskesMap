@@ -14,6 +14,15 @@ class Kecamatan extends Model
     /** @use HasFactory<KecamatanFactory> */
     use HasFactory;
 
+    /** @var array<int, string> */
+    public const NON_GEOM_COLUMNS = [
+        'kecamatan.id',
+        'kecamatan.kode_kecamatan',
+        'kecamatan.nama_kecamatan',
+        'kecamatan.jumlah_penduduk',
+        'kecamatan.luas_wilayah_km2',
+    ];
+
     protected $table = 'kecamatan';
 
     public $timestamps = false;

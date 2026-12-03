@@ -31,6 +31,22 @@ class Puskesmas extends Model
     /** @use HasFactory<PuskesmasFactory> */
     use HasFactory;
 
+    /** @var array<int, string> */
+    public const NON_GEOM_COLUMNS = [
+        'puskesmas.id',
+        'puskesmas.kecamatan_id',
+        'puskesmas.kode_puskesmas',
+        'puskesmas.nama_puskesmas',
+        'puskesmas.alamat',
+        'puskesmas.x_long',
+        'puskesmas.y_lat',
+        'puskesmas.website_url',
+        'puskesmas.kategori_layanan',
+        'puskesmas.jumlah_posyandu',
+        'puskesmas.jumlah_sekolah',
+        'puskesmas.skor_psw',
+    ];
+
     protected $table = 'puskesmas';
 
     /**

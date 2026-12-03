@@ -13,10 +13,12 @@ class PuskesmasFilterRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if ($this->has('igd_24jam') && $this->input('igd_24jam') !== null && $this->input('igd_24jam') !== '') {
-            $parsed = filter_var($this->input('igd_24jam'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
-            if ($parsed !== null) {
-                $this->merge(['igd_24jam' => $parsed]);
+        foreach (['igd_24jam', 'include_boundaries'] as $booleanField) {
+            if ($this->has($booleanField) && $this->input($booleanField) !== null && $this->input($booleanField) !== '') {
+                $parsed = filter_var($this->input($booleanField), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+                if ($parsed !== null) {
+                    $this->merge([$booleanField => $parsed]);
+                }
             }
         }
     }
@@ -32,6 +34,7 @@ class PuskesmasFilterRequest extends FormRequest
             'jam_operasional' => ['nullable', 'string', 'in:buka_sekarang,pagi,siang'],
             'kelengkapan_nakes' => ['nullable', 'string', 'in:Lengkap,Kurang Lengkap'],
             'tahun' => ['nullable', 'integer', 'min:2020', 'max:2100'],
+            'include_boundaries' => ['nullable', 'boolean'],
         ];
     }
 }

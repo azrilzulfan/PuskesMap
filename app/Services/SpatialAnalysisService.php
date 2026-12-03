@@ -49,12 +49,36 @@ class SpatialAnalysisService
     public function findDistrictForPoint(float $lat, float $lng): ?Kecamatan
     {
         if (DB::connection()->getDriverName() !== 'pgsql') {
-            return Kecamatan::query()->first();
+            return Kecamatan::query()
+                ->select(Kecamatan::NON_GEOM_COLUMNS)
+                ->first();
         }
 
         return Kecamatan::query()
+            ->select(Kecamatan::NON_GEOM_COLUMNS)
             ->whereRaw('geom IS NOT NULL AND ST_Contains(geom, ST_SetSRID(ST_MakePoint(?, ?), 4326))', [$lng, $lat])
             ->first();
+    }
+
+    /**
+     * Retrieve cached list of districts ordered by name without loading geometry polygons.
+     * Store plain arrays in cache so stores with serializable_classes=false hydrate safely.
+     *
+     * @return Collection<int, Kecamatan>
+     */
+    public function getCachedDistricts(): Collection
+    {
+        /** @var array<int, array<string, mixed>> $rows */
+        $rows = Cache::rememberForever('sdss:kecamatan:list', function (): array {
+            return Kecamatan::query()
+                ->select(Kecamatan::NON_GEOM_COLUMNS)
+                ->orderBy('nama_kecamatan')
+                ->get()
+                ->map(static fn (Kecamatan $district): array => $district->attributesToArray())
+                ->all();
+        });
+
+        return Kecamatan::hydrate($rows);
     }
 
     /**
@@ -223,7 +247,7 @@ class SpatialAnalysisService
         $cacheKey = 'sdss:coverage:'.number_format($bufferKm, 1, '.', '');
 
         $payload = Cache::rememberForever($cacheKey, function () use ($bufferKm): array {
-            return $this->computeServiceArea($bufferKm);
+            return $this->computeServiceArea($bufferKm, true);
         });
 
         $districtFeatures = $payload['district_features'] ?? [];
@@ -238,14 +262,35 @@ class SpatialAnalysisService
     }
 
     /**
+     * Retrieve lightweight service coverage metrics without geometry polygons for non-map pages.
+     *
      * @return array<string, mixed>
      */
-    private function computeServiceArea(float $bufferKm): array
+    public function calculateServiceAreaSummary(float $bufferKm = 1.5, ?int $kecamatanId = null): array
+    {
+        $bufferKey = number_format($bufferKm, 1, '.', '');
+        $summaryKey = "sdss:coverage_summary:{$bufferKey}";
+
+        $payload = Cache::rememberForever($summaryKey, function () use ($bufferKm): array {
+            return $this->computeServiceArea($bufferKm, false);
+        });
+
+        if ($kecamatanId !== null) {
+            $payload['scope'] = $this->summarizeCoverageScope($payload, $kecamatanId);
+        }
+
+        return $payload;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function computeServiceArea(float $bufferKm, bool $withGeometry = true): array
     {
         $radiusMeters = $bufferKm * 1000.0;
 
         if (DB::connection()->getDriverName() !== 'pgsql') {
-            return [
+            $emptyResult = [
                 'type' => 'FeatureCollection',
                 'buffer_km' => $bufferKm,
                 'summary' => [
@@ -257,12 +302,21 @@ class SpatialAnalysisService
                 ],
                 'per_kecamatan' => [],
                 'features' => [],
-                'district_features' => [],
             ];
+
+            if ($withGeometry) {
+                $emptyResult['district_features'] = [];
+            }
+
+            return $emptyResult;
         }
 
+        $cityGeoSelect = $withGeometry
+            ? ",\n                ST_AsGeoJSON(ST_Transform(terlayani.g, 4326), 6) AS covered_geojson,\n                ST_AsGeoJSON(ST_Transform(blankspot.g, 4326), 6) AS blankspot_geojson"
+            : '';
+
         $cityRow = DB::selectOne(
-            'WITH kota AS (
+            "WITH kota AS (
                 SELECT ST_Union(ST_Transform(geom, 32748)) AS g FROM kecamatan WHERE geom IS NOT NULL
              ),
              cakupan AS (
@@ -281,15 +335,26 @@ class SpatialAnalysisService
              SELECT
                 ROUND((ST_Area(kota.g) / 1e6)::numeric, 2) AS luas_kota_km2,
                 ROUND((COALESCE(ST_Area(terlayani.g), 0) / 1e6)::numeric, 2) AS luas_terlayani_km2,
-                ROUND((COALESCE(ST_Area(blankspot.g), 0) / 1e6)::numeric, 2) AS blankspot_km2,
-                ST_AsGeoJSON(ST_Transform(terlayani.g, 4326), 6) AS covered_geojson,
-                ST_AsGeoJSON(ST_Transform(blankspot.g, 4326), 6) AS blankspot_geojson
-             FROM kota, terlayani, blankspot',
+                ROUND((COALESCE(ST_Area(blankspot.g), 0) / 1e6)::numeric, 2) AS blankspot_km2{$cityGeoSelect}
+             FROM kota, terlayani, blankspot",
             [$radiusMeters],
         );
 
+        $districtGeoSelect = $withGeometry
+            ? ",\n                CASE
+                    WHEN cakupan.g IS NULL THEN NULL
+                    ELSE ST_AsGeoJSON(ST_Transform(ST_Intersection(ST_Transform(k.geom, 32748), cakupan.g), 4326), 6)
+                END AS covered_geojson,
+                ST_AsGeoJSON(ST_Transform(
+                    CASE
+                        WHEN cakupan.g IS NULL THEN ST_Transform(k.geom, 32748)
+                        ELSE ST_Difference(ST_Transform(k.geom, 32748), cakupan.g)
+                    END,
+                4326), 6) AS blankspot_geojson"
+            : '';
+
         $districtRows = DB::select(
-            'WITH cakupan AS (
+            "WITH cakupan AS (
                 SELECT ST_Union(ST_Buffer(ST_Transform(geom, 32748), ?)) AS g FROM puskesmas WHERE geom IS NOT NULL
              )
              SELECT
@@ -303,21 +368,11 @@ class SpatialAnalysisService
                         WHEN cakupan.g IS NULL THEN ST_Transform(k.geom, 32748)
                         ELSE ST_Difference(ST_Transform(k.geom, 32748), cakupan.g)
                     END
-                ), 0) / 1e6)::numeric, 2) AS blankspot_km2,
-                CASE
-                    WHEN cakupan.g IS NULL THEN NULL
-                    ELSE ST_AsGeoJSON(ST_Transform(ST_Intersection(ST_Transform(k.geom, 32748), cakupan.g), 4326), 6)
-                END AS covered_geojson,
-                ST_AsGeoJSON(ST_Transform(
-                    CASE
-                        WHEN cakupan.g IS NULL THEN ST_Transform(k.geom, 32748)
-                        ELSE ST_Difference(ST_Transform(k.geom, 32748), cakupan.g)
-                    END,
-                4326), 6) AS blankspot_geojson
+                ), 0) / 1e6)::numeric, 2) AS blankspot_km2{$districtGeoSelect}
              FROM kecamatan k
              LEFT JOIN cakupan ON TRUE
              WHERE k.geom IS NOT NULL
-             ORDER BY k.id',
+             ORDER BY k.id",
             [$radiusMeters],
         );
 
@@ -346,6 +401,10 @@ class SpatialAnalysisService
                 'persentase_terlayani' => $area > 0 ? round(($covered / $area) * 100, 1) : 0.0,
             ];
 
+            if (! $withGeometry) {
+                continue;
+            }
+
             $slicedFeatures = array_values(array_filter([
                 $this->buildCoverageFeature($row->covered_geojson ?? null, [
                     'layer' => 'covered_zone',
@@ -366,20 +425,22 @@ class SpatialAnalysisService
             $districtFeatures[$districtId] = $slicedFeatures;
         }
 
-        $features = array_values(array_filter([
-            $this->buildCoverageFeature($cityRow?->covered_geojson ?? null, [
-                'layer' => 'covered_zone',
-                'buffer_km' => $bufferKm,
-                'area_km2' => $coveredArea,
-            ]),
-            $this->buildCoverageFeature($cityRow?->blankspot_geojson ?? null, [
-                'layer' => 'blankspot_zone',
-                'buffer_km' => $bufferKm,
-                'area_km2' => $blankspotArea,
-            ]),
-        ]));
+        $features = $withGeometry
+            ? array_values(array_filter([
+                $this->buildCoverageFeature($cityRow?->covered_geojson ?? null, [
+                    'layer' => 'covered_zone',
+                    'buffer_km' => $bufferKm,
+                    'area_km2' => $coveredArea,
+                ]),
+                $this->buildCoverageFeature($cityRow?->blankspot_geojson ?? null, [
+                    'layer' => 'blankspot_zone',
+                    'buffer_km' => $bufferKm,
+                    'area_km2' => $blankspotArea,
+                ]),
+            ]))
+            : [];
 
-        return [
+        $result = [
             'type' => 'FeatureCollection',
             'buffer_km' => $bufferKm,
             'summary' => [
@@ -391,8 +452,13 @@ class SpatialAnalysisService
             ],
             'per_kecamatan' => $perKecamatan,
             'features' => $features,
-            'district_features' => $districtFeatures,
         ];
+
+        if ($withGeometry) {
+            $result['district_features'] = $districtFeatures;
+        }
+
+        return $result;
     }
 
     /**
@@ -488,7 +554,27 @@ class SpatialAnalysisService
             : 'sdss:road_access:all';
 
         return Cache::rememberForever($cacheKey, function () use ($kecamatanId): array {
-            return $this->computeRoadAccessibility($kecamatanId);
+            return $this->computeRoadAccessibility($kecamatanId, true);
+        });
+    }
+
+    /**
+     * Retrieve lightweight road accessibility summary counts without polygon GeoJSON payloads.
+     *
+     * @return array{
+     *     type: string,
+     *     features: array<int, array<string, mixed>>,
+     *     summary: array<int, array{kategori_jangkauan: string, total_zones: int, total_area_km2: float}>
+     * }
+     */
+    public function analyzeRoadAccessibilitySummary(?int $kecamatanId = null): array
+    {
+        $cacheKey = $kecamatanId !== null
+            ? "sdss:road_access_summary:kec:{$kecamatanId}"
+            : 'sdss:road_access_summary:all';
+
+        return Cache::rememberForever($cacheKey, function () use ($kecamatanId): array {
+            return $this->computeRoadAccessibility($kecamatanId, false);
         });
     }
 
@@ -499,8 +585,36 @@ class SpatialAnalysisService
      *     summary: array<int, array{kategori_jangkauan: string, total_zones: int, total_area_km2: float}>
      * }
      */
-    private function computeRoadAccessibility(?int $kecamatanId = null): array
+    private function computeRoadAccessibility(?int $kecamatanId = null, bool $withGeometry = true): array
     {
+        $isPgsql = DB::connection()->getDriverName() === 'pgsql';
+
+        if (! $withGeometry) {
+            $summaryQuery = JangkauanJalan::query()
+                ->select('jangkauan_jalan.kategori_jangkauan')
+                ->selectRaw('COUNT(*) AS total_zones')
+                ->when(
+                    $isPgsql,
+                    fn (Builder $q) => $q->selectRaw('ROUND((SUM(COALESCE(ST_Area(jangkauan_jalan.geom::geography), 0)) / 1e6)::numeric, 3) AS total_area_km2'),
+                    fn (Builder $q) => $q->selectRaw('0 AS total_area_km2'),
+                )
+                ->when($kecamatanId !== null, fn (Builder $q) => $q->where('jangkauan_jalan.kecamatan_id', $kecamatanId))
+                ->groupBy('jangkauan_jalan.kategori_jangkauan')
+                ->orderByRaw('MIN(jangkauan_jalan.id)');
+
+            $summary = $summaryQuery->get()->map(fn ($row): array => [
+                'kategori_jangkauan' => (string) $row->kategori_jangkauan,
+                'total_zones' => (int) $row->total_zones,
+                'total_area_km2' => (float) ($row->total_area_km2 ?? 0.0),
+            ])->all();
+
+            return [
+                'type' => 'FeatureCollection',
+                'features' => [],
+                'summary' => $summary,
+            ];
+        }
+
         $query = JangkauanJalan::query()
             ->join('kecamatan', 'kecamatan.id', '=', 'jangkauan_jalan.kecamatan_id')
             ->select([
@@ -514,7 +628,7 @@ class SpatialAnalysisService
             ->when($kecamatanId !== null, fn (Builder $q) => $q->where('jangkauan_jalan.kecamatan_id', $kecamatanId))
             ->orderBy('jangkauan_jalan.id');
 
-        if (DB::connection()->getDriverName() === 'pgsql') {
+        if ($isPgsql) {
             $query->selectRaw('ST_AsGeoJSON(jangkauan_jalan.geom, 6) AS geojson')
                 ->selectRaw('ROUND((COALESCE(ST_Area(jangkauan_jalan.geom::geography), 0) / 1e6)::numeric, 3) AS area_km2');
         }
@@ -597,6 +711,7 @@ class SpatialAnalysisService
         $ratioStandard = max(1, (int) config('sdss.equity.population_per_facility', 30000));
 
         $districts = Kecamatan::query()
+            ->select(Kecamatan::NON_GEOM_COLUMNS)
             ->when($kecamatanId !== null, fn (Builder $q) => $q->whereKey($kecamatanId))
             ->withCount('puskesmas')
             ->when($tahun === null, fn (Builder $q) => $q->withAvg('puskesmas', 'skor_psw'))
@@ -676,14 +791,21 @@ class SpatialAnalysisService
     public function flushSpatialCache(): void
     {
         foreach (config('sdss.coverage.allowed_buffers_km', [1.5, 3.0]) as $bufferKm) {
-            Cache::forget('sdss:coverage:'.number_format((float) $bufferKm, 1, '.', ''));
+            $bufferKey = number_format((float) $bufferKm, 1, '.', '');
+            Cache::forget("sdss:coverage:{$bufferKey}");
+            Cache::forget("sdss:coverage_summary:{$bufferKey}");
         }
 
         Cache::forget('sdss:road_access:all');
+        Cache::forget('sdss:road_access_summary:all');
         Cache::forget('sdss:kecamatan:boundaries');
+        Cache::forget('sdss:kecamatan:list');
+        Cache::forget('sdss:sources:summary');
+        Cache::forget('sdss:landing:puskesmas');
 
         foreach (Kecamatan::query()->pluck('id') as $kecamatanId) {
             Cache::forget("sdss:road_access:kec:{$kecamatanId}");
+            Cache::forget("sdss:road_access_summary:kec:{$kecamatanId}");
         }
     }
 
@@ -696,7 +818,12 @@ class SpatialAnalysisService
         $tahun = ! empty($filters['tahun']) ? (int) $filters['tahun'] : null;
 
         $query = Puskesmas::query()
-            ->with(['kecamatan', 'operasional', 'tenagaMedis'])
+            ->select(Puskesmas::NON_GEOM_COLUMNS)
+            ->with([
+                'kecamatan' => fn ($q) => $q->select(Kecamatan::NON_GEOM_COLUMNS),
+                'operasional',
+                'tenagaMedis',
+            ])
             ->withLatestKunjungan($tahun);
 
         if (! empty($filters['kecamatan_id'])) {
@@ -777,13 +904,7 @@ class SpatialAnalysisService
     private function computeDistrictBoundaries(): array
     {
         $query = Kecamatan::query()
-            ->select([
-                'id',
-                'kode_kecamatan',
-                'nama_kecamatan',
-                'jumlah_penduduk',
-                'luas_wilayah_km2',
-            ])
+            ->select(Kecamatan::NON_GEOM_COLUMNS)
             ->orderBy('id');
 
         if (DB::connection()->getDriverName() === 'pgsql') {

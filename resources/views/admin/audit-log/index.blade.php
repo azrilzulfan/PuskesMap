@@ -17,7 +17,7 @@
 <x-dashboard-shell
     title="Riwayat Aktivitas - Admin PuskesMap"
     greeting="Riwayat Aktivitas Perubahan Data"
-    subtitle="Keamanan &amp; transparansi riwayat perubahan data Puskesmas, operasional, tenaga kesehatan, dan akun"
+    subtitle="Keamanan & transparansi riwayat perubahan data Puskesmas, operasional, tenaga kesehatan, dan akun"
 >
     {{-- Baris 1: Filter & Kartu Ringkasan --}}
     <section class="grid grid-cols-1 gap-5 lg:grid-cols-12">

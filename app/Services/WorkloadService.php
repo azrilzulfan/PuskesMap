@@ -113,12 +113,28 @@ class WorkloadService
             return 0;
         }
 
-        DB::transaction(function () use ($calculated): void {
-            foreach ($calculated as $item) {
-                Puskesmas::query()
-                    ->whereKey($item['puskesmas_id'])
-                    ->update(['skor_psw' => $item['skor_psw']]);
-            }
+        $isPgsql = DB::connection()->getDriverName() === 'pgsql';
+        $cases = [];
+        $bindings = [];
+        $ids = [];
+
+        foreach ($calculated as $item) {
+            $id = (int) $item['puskesmas_id'];
+            $score = (float) $item['skor_psw'];
+            $cases[] = $isPgsql
+                ? 'WHEN CAST(? AS BIGINT) THEN CAST(? AS DOUBLE PRECISION)'
+                : 'WHEN ? THEN ?';
+            $bindings[] = $id;
+            $bindings[] = $score;
+            $ids[] = $id;
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($ids), $isPgsql ? 'CAST(? AS BIGINT)' : '?'));
+        $caseSql = implode(' ', $cases);
+        $sql = "UPDATE puskesmas SET skor_psw = CASE id {$caseSql} END, updated_at = CURRENT_TIMESTAMP WHERE id IN ({$placeholders})";
+
+        DB::transaction(function () use ($sql, $bindings, $ids): void {
+            DB::update($sql, [...$bindings, ...$ids]);
         });
 
         return $calculated->count();

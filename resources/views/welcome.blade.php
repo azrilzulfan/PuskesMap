@@ -145,6 +145,10 @@
 @endphp
 
 <x-layout>
+    <x-slot:head>
+        <link rel="preload" as="image" href="{{ asset('images/Logo PUSKESMAP Hero.svg') }}" fetchpriority="high">
+    </x-slot:head>
+
     {{-- ================= NAVIGASI UTAMA ================= --}}
     {{-- Floating Pill Navbar Desktop (Fixed di Atas, Smooth & Ringan) --}}
     <nav id="main-navbar"
@@ -588,7 +592,7 @@
                                 @foreach ($puskesmas as $item)
                                     @php
                                         $pastel = $cardColors[$loop->index % count($cardColors)];
-                                        $hasImage = !empty($item['image']) && file_exists(public_path($item['image']));
+                                        $hasImage = !empty($item['image']);
                                         $crowdStatus = $item['crowd_status'] ?? 'Sedang';
                                     @endphp
                                     <article

@@ -126,6 +126,8 @@
                     class="relative aspect-[16/11] w-full touch-pan-y overflow-hidden rounded-[18px] bg-surface-mint"
                 >
                     <img
+                        src="{{ $galleryUrls[0] }}"
+                        alt="Foto {{ $facility->nama_puskesmas }}"
                         :src="images[index]"
                         :alt="'Foto {{ addslashes($facility->nama_puskesmas) }} (' + (index + 1) + ' dari ' + images.length + ')'"
                         class="h-full w-full object-cover transition-opacity duration-200 motion-reduce:transition-none"

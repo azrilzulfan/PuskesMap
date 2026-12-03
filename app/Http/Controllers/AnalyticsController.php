@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -32,16 +33,16 @@ class AnalyticsController extends Controller
         $bufferKm = $filters['buffer_km'];
         $tahun = $filters['tahun'];
 
-        $districts = Kecamatan::query()->orderBy('nama_kecamatan')->get();
+        $districts = $this->spatialAnalysis->getCachedDistricts();
         $selectedDistrictName = $kecamatanId !== null
             ? $districts->firstWhere('id', $kecamatanId)?->nama_kecamatan
             : null;
-        $coverage = $this->spatialAnalysis->calculateServiceArea($bufferKm);
+        $coverage = $this->spatialAnalysis->calculateServiceAreaSummary($bufferKm);
         $coverageScope = $this->spatialAnalysis->summarizeCoverageScope($coverage, $kecamatanId, $selectedDistrictName);
         $pswRows = $this->workloadService->calculatePSWIndex($tahun);
         $equity = $this->spatialAnalysis->getEquityAnalysis($kecamatanId, $tahun, $pswRows);
         $workload = $this->workloadService->getWorkloadDistribution($kecamatanId, $tahun, $pswRows);
-        $roadAccess = $this->spatialAnalysis->analyzeRoadAccessibility($kecamatanId);
+        $roadAccess = $this->spatialAnalysis->analyzeRoadAccessibilitySummary($kecamatanId);
 
         $pswByFacility = collect($workload['features'] ?? [])
             ->mapWithKeys(fn (array $feature): array => [
@@ -53,9 +54,14 @@ class AnalyticsController extends Controller
 
         // Sort across all matching facilities using the requested year's PSW score before slicing pages.
         $sortedFacilities = Puskesmas::query()
-            ->with(['kecamatan', 'operasional', 'tenagaMedis'])
+            ->select(Puskesmas::NON_GEOM_COLUMNS)
+            ->with([
+                'kecamatan' => fn ($query) => $query->select(Kecamatan::NON_GEOM_COLUMNS),
+                'operasional',
+                'tenagaMedis',
+            ])
             ->withLatestKunjungan($tahun)
-            ->when($kecamatanId !== null, fn ($query) => $query->where('kecamatan_id', $kecamatanId))
+            ->when($kecamatanId !== null, fn ($query) => $query->where('puskesmas.kecamatan_id', $kecamatanId))
             ->get()
             ->each(function (Puskesmas $facility) use ($pswByFacility): void {
                 if ($pswByFacility->has($facility->id)) {
@@ -102,11 +108,11 @@ class AnalyticsController extends Controller
         $bufferKm = $filters['buffer_km'];
         $tahun = $filters['tahun'];
 
-        $districts = Kecamatan::query()->orderBy('nama_kecamatan')->get();
+        $districts = $this->spatialAnalysis->getCachedDistricts();
         $selectedDistrictName = $kecamatanId !== null
             ? $districts->firstWhere('id', $kecamatanId)?->nama_kecamatan
             : null;
-        $coverage = $this->spatialAnalysis->calculateServiceArea($bufferKm);
+        $coverage = $this->spatialAnalysis->calculateServiceAreaSummary($bufferKm);
         $coverageScope = $this->spatialAnalysis->summarizeCoverageScope($coverage, $kecamatanId, $selectedDistrictName);
         $pswRows = $this->workloadService->calculatePSWIndex($tahun);
         $equity = $this->spatialAnalysis->getEquityAnalysis($kecamatanId, $tahun, $pswRows);
@@ -153,16 +159,25 @@ class AnalyticsController extends Controller
 
     public function sources(): View
     {
-        return view('analytics.sources', [
-            'counts' => [
-                'kecamatan' => Kecamatan::query()->count(),
-                'puskesmas' => Puskesmas::query()->count(),
-                'kunjungan' => KunjunganPasien::query()->count(),
-                'zona_jalan' => JangkauanJalan::query()->count(),
-                'penduduk' => (int) Kecamatan::query()->sum('jumlah_penduduk'),
-            ],
-            'availableYears' => $this->availableYears(2025),
-        ]);
+        $summary = Cache::rememberForever('sdss:sources:summary', function (): array {
+            $districtStats = Kecamatan::query()
+                ->selectRaw('COUNT(*) AS total, COALESCE(SUM(jumlah_penduduk), 0) AS penduduk')
+                ->toBase()
+                ->first();
+
+            return [
+                'counts' => [
+                    'kecamatan' => (int) ($districtStats->total ?? 0),
+                    'puskesmas' => Puskesmas::query()->count(),
+                    'kunjungan' => KunjunganPasien::query()->count(),
+                    'zona_jalan' => JangkauanJalan::query()->count(),
+                    'penduduk' => (int) ($districtStats->penduduk ?? 0),
+                ],
+                'availableYears' => $this->availableYears(2025),
+            ];
+        });
+
+        return view('analytics.sources', $summary);
     }
 
     /**

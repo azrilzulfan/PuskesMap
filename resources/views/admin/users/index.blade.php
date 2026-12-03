@@ -42,8 +42,7 @@
                 <div class="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
                     <div>
                         <label for="name" class="block text-xs font-bold text-ink">Nama Lengkap</label>
-                        <input id="name" name="name" type="text" required
-                            value="{{ $isCreateOld ? old('name') : '' }}"
+                        <input id="name" name="name" type="text" required value="{{ $isCreateOld ? old('name') : '' }}"
                             @if ($isCreateOld && $errors->has('name')) aria-invalid="true" aria-describedby="error-create-name" @endif
                             class="mt-1.5 min-h-11 w-full rounded-xl border {{ $isCreateOld && $errors->has('name') ? 'border-[#B42318]' : 'border-[#7B8A97]' }} bg-input px-3.5 py-2 text-sm text-ink focus:bg-white focus:border-primary">
                         @if ($isCreateOld)

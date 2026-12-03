@@ -438,4 +438,28 @@ test('public puskesmas geojson endpoint respects tahun parameter for visits and 
     $this->getJson(route('api.v1.puskesmas.index', ['tahun' => 1999]))
         ->assertUnprocessable()
         ->assertJsonValidationErrors('tahun');
+
+    $withoutBoundaries = $this->getJson(route('api.v1.puskesmas.index', [
+        'tahun' => 2025,
+        'include_boundaries' => 0,
+    ]))->assertOk();
+
+    expect($withoutBoundaries->json('count'))->toBe(2)
+        ->and($withoutBoundaries->json('meta.kecamatan_boundaries'))->toBeNull();
+
+    $dinkes = User::factory()->pemerintah()->create();
+    $this->actingAs($dinkes)
+        ->get(route('analitik.sumber-data'))
+        ->assertOk()
+        ->assertViewHas('counts', fn (array $counts): bool => $counts['kecamatan'] === 1
+            && $counts['puskesmas'] === 2
+            && $counts['kunjungan'] === 4);
+
+    // Pastikan cache daftar kecamatan tersimpan sebagai array murni (aman di driver DB dengan serializable_classes=false).
+    $service = app(SpatialAnalysisService::class);
+    $districts = $service->getCachedDistricts();
+    $cachedDistrictRows = Cache::get('sdss:kecamatan:list');
+    expect($cachedDistrictRows)->toBeArray()
+        ->and($cachedDistrictRows[0] ?? null)->toBeArray()
+        ->and($districts->first())->toBeInstanceOf(Kecamatan::class);
 });

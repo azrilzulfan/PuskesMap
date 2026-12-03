@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreKunjunganRequest;
 use App\Http\Requests\Admin\UpdateOperationalRequest;
 use App\Http\Requests\Admin\UpdateTenagaMedisRequest;
+use App\Models\Kecamatan;
 use App\Models\KunjunganPasien;
 use App\Models\Operasional;
 use App\Models\Puskesmas;
@@ -29,7 +30,11 @@ class OperationalMetricsController extends Controller
 
     public function edit(Puskesmas $puskesmas): View
     {
-        $puskesmas->loadMissing(['kecamatan', 'operasional', 'tenagaMedis']);
+        $puskesmas->loadMissing([
+            'kecamatan' => fn ($query) => $query->select(Kecamatan::NON_GEOM_COLUMNS),
+            'operasional',
+            'tenagaMedis',
+        ]);
 
         return view('admin.operasional.edit', [
             'puskesmas' => $puskesmas,
@@ -98,7 +103,9 @@ class OperationalMetricsController extends Controller
 
     public function kunjunganIndex(Puskesmas $puskesmas): View
     {
-        $puskesmas->loadMissing(['kecamatan']);
+        $puskesmas->loadMissing([
+            'kecamatan' => fn ($query) => $query->select(Kecamatan::NON_GEOM_COLUMNS),
+        ]);
 
         $records = KunjunganPasien::query()
             ->where('puskesmas_id', $puskesmas->id)

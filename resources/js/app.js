@@ -29,6 +29,50 @@ async function bootRevealIfNeeded() {
     await import('./reveal.js');
 }
 
+function scheduleLandingLeafletLoad() {
+    const landingMapEl = document.getElementById('landing-leaflet-map');
+    if (!landingMapEl) {
+        return;
+    }
+
+    let triggered = false;
+    const trigger = () => {
+        if (triggered) {
+            return;
+        }
+        triggered = true;
+        void loadLeaflet();
+    };
+
+    if (
+        window.location.hash === '#peta'
+        || landingMapEl.getBoundingClientRect().top <= window.innerHeight + 600
+    ) {
+        trigger();
+        return;
+    }
+
+    document.querySelectorAll('a[href="#peta"]').forEach((link) => {
+        link.addEventListener('pointerenter', trigger, { once: true, passive: true });
+        link.addEventListener('click', trigger, { once: true, passive: true });
+    });
+
+    window.addEventListener('puskesmap:spotlight', trigger, { once: true });
+
+    if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+                observer.disconnect();
+                trigger();
+            }
+        }, { rootMargin: '600px 0px' });
+        observer.observe(landingMapEl);
+        return;
+    }
+
+    trigger();
+}
+
 async function bootLandingIfNeeded() {
     const hasLandingMap = Boolean(document.getElementById('landing-leaflet-map'));
     const isLandingPage = Boolean(
@@ -40,17 +84,62 @@ async function bootLandingIfNeeded() {
         return;
     }
 
+    const { initLandingPage } = await import('./landing/landing-page.js');
+    initLandingPage();
+
     if (hasLandingMap) {
-        const [, { initLandingPage }] = await Promise.all([
-            loadLeaflet(),
-            import('./landing/landing-page.js'),
-        ]);
-        initLandingPage();
+        scheduleLandingLeafletLoad();
+    }
+}
+
+function bootTabPrefetchIfNeeded() {
+    const links = document.querySelectorAll('a[data-prefetch-tab]');
+    if (!links.length || navigator.connection?.saveData) {
         return;
     }
 
-    const { initLandingPage } = await import('./landing/landing-page.js');
-    initLandingPage();
+    const prefetched = new Set();
+    const maxPrefetches = 8;
+
+    const prefetchHref = (anchor) => {
+        if (anchor.hasAttribute('aria-current') || prefetched.size >= maxPrefetches) {
+            return;
+        }
+
+        const rawHref = anchor.getAttribute('href');
+        if (!rawHref || rawHref.startsWith('#')) {
+            return;
+        }
+
+        let targetUrl;
+        try {
+            targetUrl = new URL(anchor.href, window.location.href);
+        } catch {
+            return;
+        }
+
+        if (
+            targetUrl.origin !== window.location.origin
+            || targetUrl.href === window.location.href
+            || prefetched.has(targetUrl.href)
+        ) {
+            return;
+        }
+
+        prefetched.add(targetUrl.href);
+        const link = document.createElement('link');
+        link.rel = 'prefetch';
+        link.as = 'document';
+        link.href = targetUrl.href;
+        document.head.appendChild(link);
+    };
+
+    links.forEach((anchor) => {
+        const trigger = () => prefetchHref(anchor);
+        anchor.addEventListener('pointerenter', trigger, { once: true, passive: true });
+        anchor.addEventListener('pointerdown', trigger, { once: true, passive: true });
+        anchor.addEventListener('focus', trigger, { once: true });
+    });
 }
 
 async function bootAlpineIfNeeded() {
@@ -182,6 +271,8 @@ async function bootVisitTrendChartIfNeeded() {
 }
 
 function bootstrapPuskesMap() {
+    bootTabPrefetchIfNeeded();
+
     Promise.all([
         bootRevealIfNeeded(),
         bootLandingIfNeeded(),

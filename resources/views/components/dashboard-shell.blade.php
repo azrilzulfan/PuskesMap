@@ -111,6 +111,7 @@
                 @foreach ($navItems as $item)
                     @if ($item['visible'])
                         <a href="{{ $item['href'] }}"
+                           data-prefetch-tab
                            @if ($item['active']) aria-current="page" @endif
                            class="min-h-11 flex items-center rounded-xl px-4 py-2.5 {{ $item['active'] ? 'bg-primary-dark text-white' : 'text-body hover:bg-surface-mint' }}">
                             {{ $item['label'] }}
@@ -137,6 +138,8 @@
         {{-- Rail Navigasi Kiri Sticky (Desktop >= lg) --}}
         <aside class="hidden lg:flex lg:sticky lg:top-7 lg:self-start lg:h-[calc(100dvh-3.5rem)] w-[68px] shrink-0 flex-col items-center gap-5 pt-1 z-30" aria-label="Sidebar Navigasi Dashboard">
             <a href="{{ route('analitik.index') }}"
+               data-prefetch-tab
+               @if (request()->routeIs('analitik.index')) aria-current="page" @endif
                title="Dasbor Analitik PuskesMap"
                class="group relative flex size-12 shrink-0 items-center justify-center rounded-full bg-white shadow-[0_8px_22px_rgba(0,121,121,0.08)] transition hover:scale-105">
                 <img src="{{ asset('images/logo-sm.png') }}" alt="PuskesMap" class="h-7 w-auto object-contain">
@@ -150,6 +153,7 @@
                     @foreach ($navItems as $item)
                         @if ($item['visible'])
                             <a href="{{ $item['href'] }}"
+                               data-prefetch-tab
                                title="{{ $item['label'] }}"
                                aria-label="{{ $item['label'] }}"
                                @if ($item['active']) aria-current="page" @endif

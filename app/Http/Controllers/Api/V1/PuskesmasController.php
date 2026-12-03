@@ -8,6 +8,7 @@ use App\Http\Requests\Api\PuskesmasFilterRequest;
 use App\Http\Requests\Api\RadiusPuskesmasRequest;
 use App\Http\Resources\PuskesmasGeoJsonCollection;
 use App\Http\Resources\PuskesmasSummaryResource;
+use App\Models\Kecamatan;
 use App\Models\Puskesmas;
 use App\Services\SpatialAnalysisService;
 use Illuminate\Http\JsonResponse;
@@ -20,21 +21,25 @@ class PuskesmasController extends Controller
 
     public function index(PuskesmasFilterRequest $request): JsonResponse
     {
-        $facilities = $this->spatialAnalysis->getFilteredFacilities($request->validated());
-        $boundaries = $this->spatialAnalysis->getDistrictBoundaries();
+        $validated = $request->validated();
+        $facilities = $this->spatialAnalysis->getFilteredFacilities($validated);
+        $includeBoundaries = (bool) ($validated['include_boundaries'] ?? true);
+
+        $meta = $includeBoundaries
+            ? ['kecamatan_boundaries' => $this->spatialAnalysis->getDistrictBoundaries()]
+            : [];
 
         return response()->json(
-            (new PuskesmasGeoJsonCollection($facilities, [
-                'kecamatan_boundaries' => $boundaries,
-            ]))->toArray($request),
+            (new PuskesmasGeoJsonCollection($facilities, $meta))->toArray($request),
         );
     }
 
     public function show(int $id): JsonResponse
     {
         $facility = Puskesmas::query()
+            ->select(Puskesmas::NON_GEOM_COLUMNS)
             ->with([
-                'kecamatan',
+                'kecamatan' => fn ($q) => $q->select(Kecamatan::NON_GEOM_COLUMNS),
                 'operasional',
                 'tenagaMedis',
                 'kunjunganPasien' => fn ($query) => $query

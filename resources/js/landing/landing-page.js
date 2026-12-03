@@ -691,7 +691,22 @@ export function initLandingPage() {
     // Peta Jalan Interaktif pada Section "Sekilas di Peta" di Landing Page
     const landingMapEl = document.getElementById('landing-leaflet-map');
     if (landingMapEl) {
-        initLandingPreviewMap();
+        let pendingSpotlightCode = null;
+        const capturePendingSpotlight = (event) => {
+            if (event?.detail?.code) {
+                pendingSpotlightCode = event.detail.code;
+            }
+        };
+
+        if (window.L) {
+            initLandingPreviewMap();
+        } else {
+            window.addEventListener('puskesmap:spotlight', capturePendingSpotlight);
+            window.addEventListener('puskesmap:leaflet-ready', () => {
+                window.removeEventListener('puskesmap:spotlight', capturePendingSpotlight);
+                initLandingPreviewMap(pendingSpotlightCode);
+            }, { once: true });
+        }
     }
 
     // Peta Vektor Ilustrasi
@@ -908,11 +923,13 @@ function showEmptyLandingInfoCard() {
 /**
  * Inisialisasi Peta Jalan Interaktif (Real Street Map) pada Section "Sekilas di Peta" Landing Page
  */
-function initLandingPreviewMap() {
+function initLandingPreviewMap(initialSpotlightCode = null) {
     const L = window.L;
-    if (!L) {
+    const container = document.getElementById('landing-leaflet-map');
+    if (!L || !container || container.dataset.initialized === '1') {
         return;
     }
+    container.dataset.initialized = '1';
 
     const { center: BOGOR_CENTER, facilities: previewItems } = readLandingPayload();
     const map = L.map('landing-leaflet-map', {
@@ -970,9 +987,10 @@ function initLandingPreviewMap() {
     };
 
     const markerEntries = [];
-    const defaultIdx = previewItems.findIndex((item) => item.code === 'P3271060101');
+    const targetInitialCode = initialSpotlightCode || 'P3271060101';
+    const defaultIdx = previewItems.findIndex((item) => item.code === targetInitialCode);
     let activeEntryIndex = defaultIdx >= 0 ? defaultIdx : 0;
-    let userInteracted = false;
+    let userInteracted = Boolean(initialSpotlightCode);
     let isHovered = false;
     let isSectionVisible = false;
     let autoSpotlightTimer = null;

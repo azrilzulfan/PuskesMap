@@ -8,7 +8,7 @@
 <x-dashboard-shell
     title="Peta Spasial Internal - PuskesMap"
     greeting="Peta Spasial Internal"
-    subtitle="Eksplorasi peta wilayah belum terjangkau, tingkat beban kerja &amp; rekomendasi prioritas"
+    subtitle="Eksplorasi peta wilayah belum terjangkau, tingkat beban kerja & rekomendasi prioritas"
 >
     <x-slot:headerActions>
         <a id="btn-export-csv" href="{{ route('analitik.export.csv', ['kecamatan_id' => $selectedKecamatanId, 'buffer_km' => $hasExplicitBuffer ? $bufferKm : null, 'tahun' => $tahun]) }}"

@@ -28,11 +28,17 @@ class UserController extends Controller
             ->orderBy('name')
             ->paginate((int) config('sdss.pagination.default_per_page', 15));
 
+        $userStats = User::query()
+            ->selectRaw('COALESCE(SUM(CASE WHEN is_active = true THEN 1 ELSE 0 END), 0) AS active_total')
+            ->selectRaw('COALESCE(SUM(CASE WHEN role = ? THEN 1 ELSE 0 END), 0) AS admin_total', [UserRole::Admin->value])
+            ->toBase()
+            ->first();
+
         return view('admin.users.index', [
             'users' => $users,
             'roles' => UserRole::cases(),
-            'activeUsersTotal' => User::query()->where('is_active', true)->count(),
-            'adminUsersTotal' => User::query()->where('role', UserRole::Admin)->count(),
+            'activeUsersTotal' => (int) ($userStats->active_total ?? 0),
+            'adminUsersTotal' => (int) ($userStats->admin_total ?? 0),
         ]);
     }
 

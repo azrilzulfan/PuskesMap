@@ -254,7 +254,8 @@ test('admin can manage users, cannot deactivate self, and can inspect filtered a
     $this->actingAs($admin)
         ->get(route('admin.audit-log.index', ['aksi' => AuditAction::Deactivate->value]))
         ->assertOk()
-        ->assertSee('Staff Analitik');
+        ->assertSee('Staff Analitik')
+        ->assertDontSee('&amp;amp;', false);
 });
 
 test('admin puskesmas index computes summary kpi cards across all matching pages', function () {

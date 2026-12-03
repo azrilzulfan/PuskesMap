@@ -20,9 +20,9 @@ class ReportExportService
     public function streamCsv(?int $kecamatanId = null, float $bufferKm = 1.5, int $tahun = 2025): StreamedResponse
     {
         $pswRows = $this->workloadService->calculatePSWIndex($tahun);
-        $coverage = $this->spatialAnalysis->calculateServiceArea($bufferKm);
+        $coverage = $this->spatialAnalysis->calculateServiceAreaSummary($bufferKm);
         $equity = $this->spatialAnalysis->getEquityAnalysis($kecamatanId, $tahun, $pswRows);
-        $roadAccess = $this->spatialAnalysis->analyzeRoadAccessibility($kecamatanId);
+        $roadAccess = $this->spatialAnalysis->analyzeRoadAccessibilitySummary($kecamatanId);
         $rows = $this->collectFacilityReportRows($kecamatanId, $tahun, $pswRows);
         $filename = sprintf('laporan-analitik-puskesmap-%s.csv', now()->format('Ymd-His'));
 
@@ -139,14 +139,14 @@ class ReportExportService
     public function downloadPdf(?int $kecamatanId = null, float $bufferKm = 1.5, int $tahun = 2025): Response
     {
         $selectedDistrictName = $kecamatanId !== null
-            ? Kecamatan::query()->whereKey($kecamatanId)->value('nama_kecamatan')
+            ? $this->spatialAnalysis->getCachedDistricts()->firstWhere('id', $kecamatanId)?->nama_kecamatan
             : null;
         $pswRows = $this->workloadService->calculatePSWIndex($tahun);
-        $coverage = $this->spatialAnalysis->calculateServiceArea($bufferKm);
+        $coverage = $this->spatialAnalysis->calculateServiceAreaSummary($bufferKm);
         $coverageScope = $this->spatialAnalysis->summarizeCoverageScope($coverage, $kecamatanId, $selectedDistrictName);
         $equity = $this->spatialAnalysis->getEquityAnalysis($kecamatanId, $tahun, $pswRows);
         $workload = $this->workloadService->getWorkloadDistribution($kecamatanId, $tahun, $pswRows);
-        $roadAccess = $this->spatialAnalysis->analyzeRoadAccessibility($kecamatanId);
+        $roadAccess = $this->spatialAnalysis->analyzeRoadAccessibilitySummary($kecamatanId);
         $facilities = $this->collectFacilityReportRows($kecamatanId, $tahun, $pswRows);
 
         $filename = sprintf('laporan-analitik-puskesmap-%s.pdf', now()->format('Ymd-His'));
@@ -177,9 +177,14 @@ class ReportExportService
         $pswByFacility = ($precomputedPsw ?? $this->workloadService->calculatePSWIndex($tahun))->keyBy('puskesmas_id');
 
         $facilities = Puskesmas::query()
-            ->with(['kecamatan', 'operasional', 'tenagaMedis'])
+            ->select(Puskesmas::NON_GEOM_COLUMNS)
+            ->with([
+                'kecamatan' => fn ($q) => $q->select(Kecamatan::NON_GEOM_COLUMNS),
+                'operasional',
+                'tenagaMedis',
+            ])
             ->withLatestKunjungan($tahun)
-            ->when($kecamatanId !== null, fn ($q) => $q->where('kecamatan_id', $kecamatanId))
+            ->when($kecamatanId !== null, fn ($q) => $q->where('puskesmas.kecamatan_id', $kecamatanId))
             ->orderByDesc('skor_psw')
             ->orderBy('kode_puskesmas')
             ->get();

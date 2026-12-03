@@ -35,37 +35,48 @@ class PuskesmasController extends Controller
         $kecamatanId = $request->filled('kecamatan_id') ? (int) $request->input('kecamatan_id') : null;
 
         $baseQuery = Puskesmas::query()
-            ->when($kecamatanId !== null, fn ($query) => $query->where('kecamatan_id', $kecamatanId))
+            ->when($kecamatanId !== null, fn ($query) => $query->where('puskesmas.kecamatan_id', $kecamatanId))
             ->when($search !== '', function ($query) use ($search): void {
                 $operator = DB::connection()->getDriverName() === 'pgsql' ? 'ILIKE' : 'LIKE';
                 $query->where(function ($subQuery) use ($search, $operator): void {
-                    $subQuery->where('nama_puskesmas', $operator, "%{$search}%")
-                        ->orWhere('kode_puskesmas', $operator, "%{$search}%");
+                    $subQuery->where('puskesmas.nama_puskesmas', $operator, "%{$search}%")
+                        ->orWhere('puskesmas.kode_puskesmas', $operator, "%{$search}%");
                 });
             });
 
+        $statsRow = (clone $baseQuery)
+            ->leftJoin('tenaga_medis', 'tenaga_medis.puskesmas_id', '=', 'puskesmas.id')
+            ->leftJoin('operasional', 'operasional.puskesmas_id', '=', 'puskesmas.id')
+            ->selectRaw('COUNT(puskesmas.id) AS total')
+            ->selectRaw('COALESCE(SUM(CASE WHEN tenaga_medis.persentase_kelengkapan >= 100 THEN 1 ELSE 0 END), 0) AS nakes_complete_count')
+            ->selectRaw('COALESCE(SUM(CASE WHEN operasional.status_igd_24jam = true THEN 1 ELSE 0 END), 0) AS igd_count')
+            ->selectRaw('COALESCE(AVG(puskesmas.skor_psw), 0) AS avg_psw')
+            ->toBase()
+            ->first();
+
         $summaryStats = [
-            'total' => (clone $baseQuery)->count(),
-            'nakes_complete_count' => (clone $baseQuery)
-                ->whereHas('tenagaMedis', fn ($query) => $query->where('persentase_kelengkapan', '>=', 100))
-                ->count(),
-            'igd_count' => (clone $baseQuery)
-                ->whereHas('operasional', fn ($query) => $query->where('status_igd_24jam', true))
-                ->count(),
-            'avg_psw' => round((float) ((clone $baseQuery)->avg('skor_psw') ?? 0.0), 2),
+            'total' => (int) ($statsRow->total ?? 0),
+            'nakes_complete_count' => (int) ($statsRow->nakes_complete_count ?? 0),
+            'igd_count' => (int) ($statsRow->igd_count ?? 0),
+            'avg_psw' => round((float) ($statsRow->avg_psw ?? 0.0), 2),
         ];
 
         $puskesmas = (clone $baseQuery)
-            ->with(['kecamatan', 'operasional', 'tenagaMedis'])
+            ->select(Puskesmas::NON_GEOM_COLUMNS)
+            ->with([
+                'kecamatan' => fn ($query) => $query->select(Kecamatan::NON_GEOM_COLUMNS),
+                'operasional',
+                'tenagaMedis',
+            ])
             ->withLatestKunjungan()
-            ->orderBy('kode_puskesmas')
+            ->orderBy('puskesmas.kode_puskesmas')
             ->paginate((int) config('sdss.pagination.default_per_page', 15))
             ->withQueryString();
 
         return view('admin.puskesmas.index', [
             'puskesmas' => $puskesmas,
             'summaryStats' => $summaryStats,
-            'districts' => Kecamatan::query()->orderBy('nama_kecamatan')->get(),
+            'districts' => $this->spatialAnalysis->getCachedDistricts(),
             'search' => $search,
             'selectedKecamatanId' => $kecamatanId,
         ]);
@@ -74,7 +85,7 @@ class PuskesmasController extends Controller
     public function create(): View
     {
         return view('admin.puskesmas.create', [
-            'districts' => Kecamatan::query()->orderBy('nama_kecamatan')->get(),
+            'districts' => $this->spatialAnalysis->getCachedDistricts(),
             'categories' => ServiceCategory::cases(),
             'districtBoundaries' => $this->spatialAnalysis->getDistrictBoundaries(),
         ]);
@@ -140,11 +151,15 @@ class PuskesmasController extends Controller
 
     public function edit(Puskesmas $puskesmas): View
     {
-        $puskesmas->loadMissing(['kecamatan', 'operasional', 'tenagaMedis']);
+        $puskesmas->loadMissing([
+            'kecamatan' => fn ($query) => $query->select(Kecamatan::NON_GEOM_COLUMNS),
+            'operasional',
+            'tenagaMedis',
+        ]);
 
         return view('admin.puskesmas.edit', [
             'puskesmas' => $puskesmas,
-            'districts' => Kecamatan::query()->orderBy('nama_kecamatan')->get(),
+            'districts' => $this->spatialAnalysis->getCachedDistricts(),
             'categories' => ServiceCategory::cases(),
             'districtBoundaries' => $this->spatialAnalysis->getDistrictBoundaries(),
         ]);

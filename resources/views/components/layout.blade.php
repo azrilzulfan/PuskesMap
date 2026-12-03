@@ -18,6 +18,7 @@
             if (!window.__revealReady) { document.documentElement.classList.remove('js'); }
         }, 2500);
     </script>
+    {{ $head ?? '' }}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="antialiased overflow-x-clip {{ $bodyClass }}">

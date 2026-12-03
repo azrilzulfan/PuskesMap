@@ -67,7 +67,24 @@ class Operasional extends Model
 
     public function isOpenAt(?CarbonInterface $at = null): bool
     {
-        if ($this->status_igd_24jam) {
+        return self::checkOpenWindow(
+            (bool) $this->status_igd_24jam,
+            $this->jam_buka,
+            $this->jam_tutup,
+            $at,
+        );
+    }
+
+    /**
+     * Evaluate active service status against Bogor WIB rules without requiring a hydrated model.
+     */
+    public static function checkOpenWindow(
+        bool $isIgd24Jam,
+        ?string $jamBuka,
+        ?string $jamTutup,
+        ?CarbonInterface $at = null,
+    ): bool {
+        if ($isIgd24Jam) {
             return true;
         }
 
@@ -83,8 +100,8 @@ class Operasional extends Model
             $now->isFriday() => ['07:30:00', '14:30:00'],
             $now->isSaturday() => ['07:30:00', '12:00:00'],
             default => [
-                substr((string) $this->jam_buka, 0, 8),
-                substr((string) $this->jam_tutup, 0, 8),
+                substr((string) ($jamBuka ?? '07:30:00'), 0, 8),
+                substr((string) ($jamTutup ?? '14:00:00'), 0, 8),
             ],
         };
 
